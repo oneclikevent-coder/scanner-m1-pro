@@ -178,17 +178,19 @@ function deepAnalyse(c1, c5){
   const e9=ema(cl,9),e21=ema(cl,21),e50=ema(cl,50);
   const r=rsi(cl), st=stoch(c1), mh=macd(cl), a=ao(c1), ci=cci(c1), bb=boll(cl), stk=streak(c1), adv=adx(c1);
   const m5dir = c5 ? (()=>{const q=c5.map(x=>x.c);return ema(q,9)>ema(q,21)?1:ema(q,9)<ema(q,21)?-1:0})() : 0;
+  // interprétation MOMENTUM : on ne trade que des tendances confirmées par l'ADX,
+  // donc RSI/Stoch/CCI/Bollinger confirment le sens au lieu de parier sur un retournement.
   const rows=[
     {name:'EMA 9/21/50', val:(e9>e21&&e21>e50)?'empilées ↑':(e9<e21&&e21<e50)?'empilées ↓':'mêlées',
       dir:(e9>e21&&e21>e50)?1:(e9<e21&&e21<e50)?-1:0, w:18},
     {name:'Tendance M5', val:m5dir>0?'HAUSSE':m5dir<0?'BAISSE':'plate', dir:m5dir, w:16},
     {name:'MACD', val:(mh>=0?'+':'')+mh.toFixed(5), dir:mh>0?1:mh<0?-1:0, w:14},
-    {name:'RSI (14)', val:r.toFixed(0), dir:r<30?1:r>70?-1:r<45?.4:r>55?-.4:0, w:12},
+    {name:'RSI (14)', val:r.toFixed(0), dir:r>55?1:r<45?-1:0, w:12},
     {name:'Awesome Osc.', val:(a>=0?'+':'')+a.toFixed(5), dir:a>0?1:a<0?-1:0, w:11},
-    {name:'CCI (20)', val:ci.toFixed(0), dir:ci<-100?1:ci>100?-1:ci<0?.3:-.3, w:10},
-    {name:'Stochastique', val:st.toFixed(0), dir:st<20?1:st>80?-1:st<45?.3:st>55?-.3:0, w:9},
-    {name:'Bollinger', val:x.c>bb.up?'au-dessus':x.c<bb.lo?'en-dessous':'dans la bande',
-      dir:(x.l<=bb.lo&&x.c>bb.lo)?1:(x.h>=bb.up&&x.c<bb.up)?-1:0, w:5},
+    {name:'CCI (20)', val:ci.toFixed(0), dir:ci>0?1:ci<0?-1:0, w:10},
+    {name:'Stochastique', val:st.toFixed(0), dir:st>55?1:st<45?-1:0, w:9},
+    {name:'Bollinger', val:x.c>bb.mid?'au-dessus moy.':x.c<bb.mid?'sous moy.':'sur moy.',
+      dir:x.c>bb.mid?1:x.c<bb.mid?-1:0, w:5},
     {name:'Bougies suite', val:(stk>0?'+':'')+stk, dir:Math.sign(stk)*Math.min(Math.abs(stk)/3,1), w:5},
   ];
   let net=0,wsum=0;rows.forEach(r=>{net+=r.dir*r.w;wsum+=r.w});
