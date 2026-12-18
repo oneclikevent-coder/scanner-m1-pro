@@ -145,13 +145,18 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);back
 </div></div>
 
 <script>
-const PAIRS=[['EUR/USD','🇪🇺'],['GBP/USD','🇬🇧'],['USD/JPY','🇯🇵'],['AUD/USD','🇦🇺'],['USD/CAD','🇨🇦'],['EUR/JPY','🇪🇺'],['GBP/JPY','🇬🇧'],['NZD/USD','🇳🇿']];
+// [nom affiché, drapeau, symbole TwelveData, OTC?]
+const PAIRS=[
+ ['EUR/USD','🇪🇺','EUR/USD',false],['GBP/USD','🇬🇧','GBP/USD',false],['USD/JPY','🇯🇵','USD/JPY',false],['AUD/USD','🇦🇺','AUD/USD',false],
+ ['USD/CAD','🇨🇦','USD/CAD',false],['EUR/JPY','🇪🇺','EUR/JPY',false],['GBP/JPY','🇬🇧','GBP/JPY',false],['NZD/USD','🇳🇿','NZD/USD',false],
+ ['EUR/USD (OTC)','🇪🇺','EUR/USD',true],['GBP/USD (OTC)','🇬🇧','GBP/USD',true],['USD/JPY (OTC)','🇯🇵','USD/JPY',true],['AUD/USD (OTC)','🇦🇺','AUD/USD',true],
+ ['USD/CAD (OTC)','🇨🇦','USD/CAD',true],['EUR/JPY (OTC)','🇪🇺','EUR/JPY',true],['GBP/JPY (OTC)','🇬🇧','GBP/JPY',true],['NZD/USD (OTC)','🇳🇿','NZD/USD',true]];
 const DUR=[['5 sec',5],['15 sec',15],['30 sec',30],['1 min',60],['3 min',180],['5 min',300]];
 const $=id=>document.getElementById(id);
-const S={pair:'EUR/USD',fl:'🇪🇺',dur:60,key:'',auto:false,autoM:-1,busy:false,cache:{},cache5:{},tradeLog:[],last:null,fake:true,cs:[],cs5:[]};
+const S={pair:'EUR/USD',fl:'🇪🇺',sym:'EUR/USD',otc:false,dur:60,key:'',auto:false,autoM:-1,busy:false,cache:{},cache5:{},tradeLog:[],last:null,fake:true,cs:[],cs5:[]};
 function ld(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}
 function sv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-function load(){S.key=ld('ob_key','');S.auto=+ld('ob_auto',0)!==0;S.dur=+ld('ob_dur',60);S.pair=ld('ob_pair','EUR/USD');const f=PAIRS.find(p=>p[0]===S.pair);S.fl=f?f[1]:'🌐';try{S.tradeLog=JSON.parse(ld('ob_log','[]'))||[]}catch(e){S.tradeLog=[]}}
+function load(){S.key=ld('ob_key','');S.auto=+ld('ob_auto',0)!==0;S.dur=+ld('ob_dur',60);S.pair=ld('ob_pair','EUR/USD');const f=PAIRS.find(p=>p[0]===S.pair)||PAIRS[0];S.pair=f[0];S.fl=f[1];S.sym=f[2];S.otc=f[3];try{S.tradeLog=JSON.parse(ld('ob_log','[]'))||[]}catch(e){S.tradeLog=[]}}
 function saveLog(){sv('ob_log',JSON.stringify(S.tradeLog.slice(0,300)))}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
@@ -242,7 +247,7 @@ async function scan(){
   const g=$('gem'),vd=$('verdict'),vs=$('vsub');g.className='gem run';
   st.className='status go';st.textContent='Analyse des paramètres…';
   try{
-    const {cs,cs5,fake}=await getCandles(S.pair);S.cs=cs;S.cs5=cs5;S.fake=fake;setChip();
+    const {cs,cs5,fake}=await getCandles(S.sym);S.cs=cs;S.cs5=cs5;S.fake=fake;setChip();
     const a=analyse(cs,cs5);
     const now=Date.now(),cur=now-now%60000,sec=(now-cur)/1000,lag=Math.round((cur-(cs[cs.length-1].t+60000))/60000);
     $('conf').classList.add('show');$('conft').textContent=a.score+' / 100';$('confb').style.width=Math.min(100,a.score)+'%';
@@ -252,7 +257,7 @@ async function scan(){
     else if(a.flat){g.className='gem';vd.className='verdict wait';vd.textContent='PLAT';vs.textContent='Pas assez de mouvement (ADX faible). Change de paire.';st.className='status';st.textContent='Marché plat — ne pas trader.';$('entry').textContent=''}
     else{
       const buy=a.dir>0;g.className='gem '+(buy?'buy':'sell');vd.className='verdict '+(buy?'buy':'sell');vd.textContent=buy?'▲ CALL':'▼ PUT';
-      vs.textContent=a.str+(a.str==='FAIBLE'?' · ne pas entrer':'');
+      vs.textContent=a.str+(a.str==='FAIBLE'?' · ne pas entrer':'')+(S.otc?' · ⚠ réf. marché réel, l\'OTC peut différer':'');
       st.className='status '+(buy?'buy':'sell');st.textContent=(buy?'ACHAT (CALL)':'VENTE (PUT)')+' — '+a.str;
       $('why').textContent=a.why.join(' · ');
       const t0=sec<=20?cur:cur+60000;S.last={t0,dir:a.dir,str:a.str};
@@ -267,7 +272,7 @@ async function scan(){
 async function backtest(){
   const out=$('bt-out'),btn=$('btbtn');if(!S.key){out.textContent='Ajoute ta clé API (⚙) pour le backtest.';return}
   btn.disabled=true;btn.textContent='⏳ Chargement…';$('bt-st').style.display='none';
-  try{let m1=await tdFetch(S.pair,'1min',5000),m5=await tdFetch(S.pair,'5min',1500);const now=Date.now();
+  try{let m1=await tdFetch(S.sym,'1min',5000),m5=await tdFetch(S.sym,'5min',1500);const now=Date.now();
     m1=m1.filter(c=>c.t+60000<=now+1500);m5=m5.filter(c=>c.t+300000<=now+2000);
     if(m1.length<300){out.textContent='Pas assez d\'historique ('+m1.length+'). Marché fermé ?';return}
     btn.textContent='⚙ '+m1.length+' bougies…';await new Promise(r=>setTimeout(r,30));
@@ -283,8 +288,11 @@ async function backtest(){
 }
 
 /* paires + durées */
-function buildPairs(){$('pairlist').innerHTML=PAIRS.map(([p,f])=>'<div class="pair'+(p===S.pair?' on':'')+'" onclick="pickPair(\''+p+'\',\''+f+'\')"><div class="fl">'+f+'</div><div class="nm">'+p+'</div>'+(p===S.pair?'<span>✓</span>':'')+'</div>').join('')}
-function pickPair(p,f){S.pair=p;S.fl=f;sv('ob_pair',p);$('selnm').textContent=p;$('selfl').textContent=f;buildPairs();closeS();S.last=null;if(S.key&&!S.busy)scan()}
+function buildPairs(){let h='',sep=false;PAIRS.forEach((row,i)=>{const[p,f,,otc]=row;
+  if(otc&&!sep){sep=true;h+='<div class="lab" style="margin:12px 0 2px">Paires OTC <span style="color:var(--dim);text-transform:none;letter-spacing:0">· référence marché réel</span></div>'}
+  h+='<div class="pair'+(p===S.pair?' on':'')+'" onclick="pickPair('+i+')"><div class="fl">'+f+'</div><div class="nm">'+p+'</div>'+(p===S.pair?'<span>✓</span>':'')+'</div>'});
+  $('pairlist').innerHTML=h}
+function pickPair(i){const[p,f,sym,otc]=PAIRS[i];S.pair=p;S.fl=f;S.sym=sym;S.otc=otc;sv('ob_pair',p);$('selnm').textContent=p;$('selfl').textContent=f;buildPairs();closeS();S.last=null;if(S.key&&!S.busy)scan()}
 function buildDurs(){$('durs').innerHTML=DUR.map(([l,s])=>'<div class="dur'+(s===S.dur?' on':'')+'" onclick="pickDur('+s+')">'+l+'</div>').join('')}
 function pickDur(s){S.dur=s;sv('ob_dur',s);buildDurs()}
 
