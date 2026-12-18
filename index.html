@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05070f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Scanner M1 Pro</title>
+<meta name="claude:search" content="Scanner d'options binaires M1 au look futuriste : un orbe lumineux qui pulse, une carte de signal HAUSSE ou BAISSE avec le nombre de critères alignés (tendance, EMA, pente, RSI, Bollinger), le minuteur d'expiration et un bouton Scanner. Cours réels via Twelve Data. Fond nuit, accents vert néon. Outil d'observation, pas un conseil financier.">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#05070f;--panel:#0b0f1c;--panel2:#0c1626;--line:#1a2740;--ink:#eaf2ff;--mut:#7f90ad;--neon:#19f5c6;--up:#19f5a0;--down:#ff5c7a;--amber:#ffb020}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 60% at 50% 0,#0a1328 0,var(--bg) 60%);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+main{max-width:620px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 14px calc(36px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 10px}
+.brand{display:flex;align-items:center;gap:9px;font:700 16px Orbitron,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.brand b{color:var(--neon);font-weight:700}
+.led{width:9px;height:9px;border-radius:50%;background:var(--mut);box-shadow:0 0 8px currentColor}
+.led.on{background:var(--neon);animation:bl 1.6s infinite}
+@keyframes bl{50%{opacity:.35}}
+.state{font:600 12px Orbitron,sans-serif;letter-spacing:.1em;color:var(--mut);text-transform:uppercase}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:12px;position:relative;overflow:hidden}
+.orbWrap{display:flex;flex-direction:column;align-items:center;padding:12px 0 4px}
+.score{display:grid;grid-template-columns:1fr auto 1fr auto;gap:10px;align-items:center;margin-top:14px;background:#0a1120;border:1px solid var(--line);border-radius:14px;padding:12px}
+.score .sep{width:1px;height:30px;background:var(--line)}
+.score span{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.score b{font:700 24px Orbitron,sans-serif}
+.score .w b{color:var(--up)}.score .l b{color:var(--down)}
+.score .rate{text-align:right}.score .rate b{font-size:18px}
+svg.orb{width:200px;height:200px;filter:drop-shadow(0 0 16px rgba(25,245,198,.35))}
+.verdict{font:700 26px Orbitron,sans-serif;letter-spacing:.06em;margin-top:6px;text-transform:uppercase}
+.verdict.up{color:var(--up)}.verdict.down{color:var(--down)}.verdict.wait{color:var(--mut)}
+.sub{font:600 13px Orbitron,sans-serif;letter-spacing:.14em;color:var(--mut);text-transform:uppercase;margin-top:2px}
+.pairline{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.pairline .b{background:#0a1120;border:1px solid var(--line);border-radius:12px;padding:9px 10px}
+.pairline .b span{display:block;font-size:11px;color:var(--mut);letter-spacing:.06em;text-transform:uppercase}
+.pairline .b b{font:600 16px Orbitron,sans-serif}
+.conf{margin-top:14px}
+.conf .row{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut);margin-bottom:6px;letter-spacing:.04em}
+.bar{height:7px;border-radius:4px;background:#0a1120;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--neon),var(--up));transition:width .5s}
+.crit{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:7px}
+.crit li{display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--mut)}
+.crit li.ok{color:var(--ink)}
+.chk{width:16px;height:16px;border-radius:5px;border:1px solid var(--line);flex:none;display:grid;place-items:center;font-size:11px;color:#06281e}
+.crit li.ok .chk{background:var(--up);border-color:var(--up)}
+.crit li.up .chk{background:var(--up);border-color:var(--up)}
+.crit li.down .chk{background:var(--down);border-color:var(--down);color:#2a0d14}
+.disc{font-size:11px;color:var(--mut);margin-top:12px;letter-spacing:.03em}
+.dur{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.dur button{font:600 13px Orbitron,sans-serif;letter-spacing:.08em;background:#0a1120;border:1px solid var(--line);color:var(--mut);border-radius:11px;min-height:46px}
+.dur button[aria-pressed=true]{background:rgba(25,245,198,.12);border-color:var(--neon);color:var(--neon)}
+.scan{width:100%;min-height:54px;margin-top:10px;border:0;border-radius:13px;font:700 15px Orbitron,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#04120d;background:linear-gradient(90deg,var(--neon),var(--up));cursor:pointer}
+.scan.live{background:#0a1120;color:var(--neon);border:1px solid var(--neon)}
+.clock{text-align:center;font:600 13px Orbitron,sans-serif;letter-spacing:.14em;color:var(--mut);margin-top:12px}
+.clock b{color:var(--ink)}
+.feed{display:grid;gap:8px}
+.feed .it{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;background:#0a1120;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.tg{font:600 11px Orbitron,sans-serif;letter-spacing:.06em;padding:3px 8px;border-radius:7px}
+.tg.up{background:rgba(25,245,160,.15);color:var(--up)}.tg.down{background:rgba(255,92,122,.15);color:var(--down)}
+.feed small{color:var(--mut)}
+h2{font:600 13px Orbitron,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:18px 2px 10px}
+label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px;letter-spacing:.04em}
+input,select{width:100%;font:15px Inter,sans-serif;color:var(--ink);background:#0a1120;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+.pairs{display:grid;grid-template-columns:repeat(2,1fr);gap:2px 10px;margin-top:4px}
+.pairs label{display:flex;gap:9px;align-items:center;color:var(--ink);margin:0;min-height:38px;font-size:14px}
+.pairs input{width:20px;height:20px;min-height:0}
+.msg{margin-top:12px;padding:11px 13px;border-radius:11px;background:#0a1120;border:1px solid var(--line);font-size:13px;display:none}
+.msg.on{display:block}.msg.err{border-color:var(--down);color:var(--down)}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font:600 13px Orbitron,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+a{color:var(--neon)}
+.warn{font-size:11.5px;color:var(--mut);margin-top:18px;line-height:1.5}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><span class="led" id="led"></span>Scanner <b>M1&nbsp;Pro</b></div>
+  <div class="state" id="state">En veille</div>
+</header>
+
+<section class="card">
+  <div class="orbWrap">
+    <svg class="orb" id="orb" viewBox="0 0 200 200" aria-hidden="true"></svg>
+    <div class="verdict wait" id="verdict">EN ATTENTE</div>
+    <div class="sub" id="sub">Lancez un scan</div>
+  </div>
+
+  <div class="score" id="score">
+    <div class="w"><span>Gagnés</span><b id="sW">0</b></div>
+    <div class="sep"></div>
+    <div class="l"><span>Perdus</span><b id="sL">0</b></div>
+    <div class="rate"><span>Réussite</span><b id="sR">—</b></div>
+  </div>
+
+  <div class="pairline">
+    <div class="b"><span>Actif</span><b id="vPair">—</b></div>
+    <div class="b"><span>Expiration PO</span><b id="vExp">00:01:00</b></div>
+    <div class="b"><span>RSI</span><b id="vRsi">—</b></div>
+  </div>
+
+  <div class="conf">
+    <div class="row"><span>Critères alignés</span><span id="confTxt">0 / 5</span></div>
+    <div class="bar"><i id="confBar"></i></div>
+  </div>
+
+  <ul class="crit" id="crit"></ul>
+  <p class="disc">Un signal est proposé à chaque bougie. Plus la force est basse, moins il est fiable : ne tradez pas les signaux FAIBLE. Observation analytique, pas une garantie ni un conseil financier.</p>
+
+  <div class="dur" id="dur"></div>
+  <button class="scan" id="scan">Scanner</button>
+  <div class="clock" id="clock">Prochaine bougie dans <b>0:00</b></div>
+  <div class="msg" id="msg"></div>
+</section>
+
+<h2>Signaux récents</h2>
+<div class="feed" id="feed"></div>
+<p class="disc" id="noFeed">Aucun signal capté pour l'instant.</p>
+
+<section class="card">
+  <details id="cfg">
+    <summary>Paramètres</summary>
+    <label for="key">Clé API Twelve Data (gratuite)</label>
+    <input id="key" type="password" autocomplete="off" placeholder="Collez votre clé">
+    <p class="disc">Compte gratuit sur <a href="https://twelvedata.com/register" target="_blank" rel="noopener">twelvedata.com</a> → API Keys. La clé reste sur ce téléphone.</p>
+    <label>Actifs scannés</label>
+    <div class="pairs" id="pairs"></div>
+    <label style="margin-top:12px"><input type="checkbox" id="auto" style="width:20px;height:20px;vertical-align:-4px"> Scan automatique à chaque bougie</label>
+  </details>
+</section>
+
+<p class="warn">Les cours viennent de Twelve Data (vraies paires, lun.–ven.). Les paires OTC de Pocket Option ne sont pas couvertes et peuvent différer. Les options binaires sont très risquées : la plupart des particuliers y perdent de l'argent. Testez en compte démo. Outil indépendant, sans lien avec aucun courtier, aucun ordre n'est passé.</p>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const ALL=['EUR/USD','GBP/USD','USD/JPY','AUD/USD','EUR/JPY','USD/CAD','EUR/GBP','NZD/USD'];
+const DEF={key:'',pairs:['EUR/USD','GBP/USD','USD/JPY','AUD/USD'],dur:60,auto:true};
+let C={...DEF};try{C={...DEF,...JSON.parse(localStorage.getItem('scanner-pro')||'{}')}}catch(e){}
+const save=()=>{try{localStorage.setItem('scanner-pro',JSON.stringify(C))}catch(e){}};
+let busy=false,feed=[],seen=new Set(),pending=[],stats={w:0,l:0};
+try{const z=JSON.parse(localStorage.getItem('scanner-pro-stats')||'{}');stats={w:z.w|0,l:z.l|0};pending=Array.isArray(z.pending)?z.pending:[]}catch(e){}
+const saveStats=()=>{try{localStorage.setItem('scanner-pro-stats',JSON.stringify({w:stats.w,l:stats.l,pending}))}catch(e){}};
+function renderScore(){$('sW').textContent=stats.w;$('sL').textContent=stats.l;const n=stats.w+stats.l;$('sR').textContent=n?Math.round(stats.w/n*100)+' %':'—';$('sR').style.color=n?(stats.w/n>=0.541?'var(--up)':'var(--down)'):'var(--mut)'}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const CRIT=[
+  {k:'trend',t:'Sommets et creux ordonnés'},
+  {k:'ema',t:'Prix du bon côté de l\'EMA 20'},
+  {k:'slope',t:'Pente nette (× ATR 14)'},
+  {k:'rsi',t:'RSI en zone extrême'},
+  {k:'bb',t:'Rejet de bande de Bollinger'},
+];
+
+// ---------- orbe ----------
+function orb(dir,conf){
+  const svg=$('orb');const col=dir>0?'#19f5a0':dir<0?'#ff5c7a':'#19f5c6';
+  let dots='';for(let i=0;i<24;i++){const a=i/24*Math.PI*2,r=78,x=100+Math.cos(a)*r,y=100+Math.sin(a)*r;const on=i/24<conf/5;dots+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(on?3:1.6)+'" fill="'+(on?col:'#1a2740')+'"/>'}
+  svg.innerHTML='<defs><radialGradient id="g"><stop offset="0" stop-color="'+col+'" stop-opacity=".5"/><stop offset="1" stop-color="'+col+'" stop-opacity="0"/></radialGradient></defs>'+
+    '<circle cx="100" cy="100" r="92" fill="none" stroke="#1a2740"/>'+
+    '<circle cx="100" cy="100" r="60" fill="url(#g)"/>'+dots+
+    '<circle cx="100" cy="100" r="46" fill="#07101c" stroke="'+col+'" stroke-width="1.5"/>'+
+    '<text x="100" y="96" text-anchor="middle" font-family="Orbitron" font-size="13" fill="'+col+'">'+(dir>0?'▲':dir<0?'▼':'· ·')+'</text>'+
+    '<text x="100" y="118" text-anchor="middle" font-family="Orbitron" font-size="20" font-weight="700" fill="#eaf2ff">'+conf+'/5</text>';
+}
+orb(0,0);
+
+// ---------- indicateurs ----------
+function ema(v,n){let k=2/(n+1),e=v[0];for(let i=1;i<v.length;i++)e=v[i]*k+e*(1-k);return e}
+function rsi(cl,n=14){let g=0,l=0;for(let i=1;i<cl.length;i++){const d=cl[i]-cl[i-1];g=i===1?Math.max(d,0):g+(Math.max(d,0)-g)/n;l=i===1?Math.max(-d,0):l+(Math.max(-d,0)-l)/n}return cl.length<=n?NaN:100-100/(1+g/(l||1e-12))}
+function atr(c,n=14){let s=0;for(let i=c.length-n;i<c.length;i++){const p=c[i-1]||c[i];s+=Math.max(c[i].h-c[i].l,Math.abs(c[i].h-p.c),Math.abs(c[i].l-p.c))}return s/n}
+function slope(cl,n=14){const s=cl.slice(-n),m=(n-1)/2;let num=0,den=0;const ya=s.reduce((a,b)=>a+b,0)/n;for(let i=0;i<n;i++){num+=(i-m)*(s[i]-ya);den+=(i-m)**2}return num/den}
+
+function analyse(c){
+  const cl=c.map(x=>x.c);
+  const r=rsi(cl), e=ema(cl,20), a=atr(c)||1e-9, sl=slope(cl)/a, x=c[c.length-1];
+  const n=5,hh=c.slice(-n),upTrend=hh.every((v,i)=>i===0||v.h>=hh[i-1].h-a*.1),dnTrend=hh.every((v,i)=>i===0||v.l<=hh[i-1].l+a*.1);
+  const bb=(()=>{const s=cl.slice(-20),m=s.reduce((p,q)=>p+q,0)/20,sd=Math.sqrt(s.reduce((p,q)=>p+(q-m)**2,0)/20);return{up:m+2*sd,lo:m-2*sd}})();
+  // vote par critère : +1 haussier, -1 baissier, 0 neutre
+  const v={
+    trend: upTrend&&!dnTrend?1:dnTrend&&!upTrend?-1:0,
+    ema: x.c>e?1:x.c<e?-1:0,
+    slope: sl>0.8?1:sl<-0.8?-1:0,
+    rsi: r<35?1:r>65?-1:0,
+    bb: (x.l<=bb.lo&&x.c>bb.lo)?1:(x.h>=bb.up&&x.c<bb.up)?-1:0,
+  };
+  const up=Object.values(v).filter(z=>z>0).length, dn=Object.values(v).filter(z=>z<0).length;
+  let dir=up>dn?1:dn>up?-1:0, conf=Math.max(up,dn);
+  if(dir===0){dir=sl>0?1:sl<0?-1:(x.c>=e?1:-1);conf=Math.max(up,dn,1)} // jamais neutre : on tranche par la pente
+  return {dir,conf,r,v,price:x.c};
+}
+
+// ---------- données ----------
+async function fetchPairs(pairs){
+  const url='https://api.twelvedata.com/time_series?symbol='+encodeURIComponent(pairs.join(','))+'&interval=1min&outputsize=60&timezone=UTC&apikey='+encodeURIComponent(C.key);
+  const res=await fetch(url,{cache:'no-store'});const j=await res.json();
+  if(j.status==='error')throw j;
+  const out=pairs.length===1?{[pairs[0]]:j}:j;const nowMin=Math.floor(Date.now()/60000);const data={};
+  for(const p of pairs){const v=out[p];if(!v||v.status!=='ok'||!v.values){continue}
+    let c=v.values.map(x=>({t:Date.parse(x.datetime.replace(' ','T')+'Z'),o:+x.open,h:+x.high,l:+x.low,c:+x.close})).reverse();
+    c=c.filter(x=>Math.floor(x.t/60000)<nowMin);if(c.length>=22)data[p]=c;}
+  return data;
+}
+
+function showSignal(pair,res){
+  const dir=res.dir;
+  const force=res.conf>=4?'FORT':res.conf===3?'MODÉRÉ':'FAIBLE — à éviter';
+  $('verdict').textContent=dir>0?'HAUSSE':'BAISSE';
+  $('verdict').className='verdict '+(dir>0?'up':'down');
+  $('sub').textContent='Signal '+force;
+  $('vPair').textContent=pair;$('vRsi').textContent=isFinite(res.r)?Math.round(res.r):'—';
+  $('confTxt').textContent=res.conf+' / 5';$('confBar').style.width=(res.conf/5*100)+'%';
+  $('crit').innerHTML=CRIT.map(c=>{const z=res.v[c.k];const cls=z>0?'ok up':z<0?'ok down':'';return '<li class="'+cls+'"><span class="chk">'+(z>0?'▲':z<0?'▼':'')+'</span>'+c.t+'</li>'}).join('');
+  orb(dir,res.conf);
+  const minute=Math.floor(Date.now()/60000);const key=pair+minute;if(!seen.has(key)){seen.add(key);
+    feed.unshift({pair,dir,conf:res.conf,t:Date.now()});feed=feed.slice(0,20);renderFeed();
+    if(res.conf>=3){try{navigator.vibrate&&navigator.vibrate(dir>0?[120,60,120]:[300])}catch(e){}
+      // enregistre le signal pour auto-vérification à l'expiration
+      pending.push({pair,dir,entryMin:minute,expireMin:minute+Math.round(C.dur/60),entry:res.price});
+      pending=pending.slice(-200);saveStats()}}
+}
+function renderFeed(){
+  $('feed').innerHTML=feed.map(f=>'<div class="it" style="opacity:'+(f.conf>=3?1:.5)+'"><span class="tg '+(f.dir>0?'up':'down')+'">'+(f.dir>0?'▲ HAUSSE':'▼ BAISSE')+'</span><span>'+esc(f.pair)+' <small>· '+f.conf+'/5'+(f.conf<3?' · faible':'')+'</small></span><small>'+new Date(f.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'</small></div>').join('');
+  $('noFeed').style.display=feed.length?'none':'block';
+}
+function resolvePending(data){
+  // pour chaque signal arrivé à expiration, compare au cours de clôture de la bougie d'expiration
+  const keep=[];let changed=false;
+  for(const s of pending){
+    const c=data[s.pair];
+    if(c){const bar=c.find(x=>Math.floor(x.t/60000)===s.expireMin);
+      if(bar){const up=bar.c>s.entry,dn=bar.c<s.entry;
+        if(up||dn){const gagne=(s.dir>0)===up;gagne?stats.w++:stats.l++;changed=true;continue}
+        continue; // égalité : on ne compte pas
+      }
+    }
+    // pas encore d'expiration disponible : on garde, sauf si trop vieux (plus de 30 min)
+    if(Math.floor(Date.now()/60000)-s.entryMin<30)keep.push(s);
+  }
+  pending=keep;if(changed||keep.length!==pending.length){renderScore();saveStats()}
+}
+function msg(t,err){$('msg').textContent=t||'';$('msg').className='msg'+(t?' on':'')+(err?' err':'')}
+
+async function scan(){
+  if(busy)return;
+  if(!C.key){msg('Ajoutez votre clé API dans Paramètres.',true);$('cfg').open=true;return}
+  busy=true;$('scan').textContent='Analyse…';$('scan').classList.add('live');$('led').classList.add('on');$('state').textContent='Scan en cours';msg('');
+  try{
+    const data=await fetchPairs(C.pairs);const pairs=Object.keys(data);
+    if(!pairs.length){msg('Aucune donnée (marché fermé ou quota atteint).',true);return}
+    resolvePending(data);
+    // choisit le meilleur signal, sinon la paire la plus « chargée »
+    let best=null;
+    for(const p of pairs){const r=analyse(data[p]);if(!best||r.conf>best.r.conf||(r.conf===best.r.conf&&r.dir&&!best.r.dir))best={p,r}}
+    showSignal(best.p,best.r);$('state').textContent='Prêt';
+  }catch(j){
+    msg(j&&j.code===429?'Quota gratuit atteint (8/min, 800/jour). Réessayez plus tard ou réduisez les paires.':'Erreur : '+((j&&j.message)||'connexion'),true);
+    if(j&&(j.code===401||j.code===403))$('cfg').open=true;
+  }finally{busy=false;$('scan').textContent='Scanner';$('scan').classList.remove('live');$('led').classList.remove('on')}
+}
+
+// durée / expiration
+$('dur').innerHTML=[['1 MIN',60],['2 MIN',120],['3 MIN',180]].map(([l,s])=>'<button data-s="'+s+'" aria-pressed="'+(C.dur===s)+'">'+l+'</button>').join('');
+$('dur').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;C.dur=+b.dataset.s;save();[...$('dur').children].forEach(x=>x.setAttribute('aria-pressed',+x.dataset.s===C.dur));$('vExp').textContent='00:'+String(Math.floor(C.dur/60)).padStart(2,'0')+':'+String(C.dur%60).padStart(2,'0')});
+$('vExp').textContent='00:'+String(Math.floor(C.dur/60)).padStart(2,'0')+':'+String(C.dur%60).padStart(2,'0');
+$('scan').onclick=scan;
+
+// horloge bougie + scan auto
+setInterval(()=>{const r=60-new Date().getSeconds();$('clock').innerHTML='Prochaine bougie dans <b>0:'+String(r%60).padStart(2,'0')+'</b>';if(r===60&&C.auto&&C.key)setTimeout(scan,2500)},250);
+
+// paramètres
+$('pairs').innerHTML=ALL.map((p,i)=>'<label><input type="checkbox" id="p'+i+'" value="'+p+'"> '+p+'</label>').join('');
+function fill(){$('key').value=C.key;$('auto').checked=C.auto;ALL.forEach((p,i)=>$('p'+i).checked=C.pairs.includes(p))}
+function read(){C.key=$('key').value.trim();C.auto=$('auto').checked;const sel=ALL.filter((p,i)=>$('p'+i).checked);C.pairs=sel.length?sel.slice(0,8):[ALL[0]];save()}
+$('cfg').addEventListener('input',read);$('cfg').addEventListener('change',read);
+fill();renderFeed();renderScore();if(!C.key)$('cfg').open=true;
+}
+</script>
+</body>
+</html>
