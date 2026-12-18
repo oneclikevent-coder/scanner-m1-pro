@@ -109,7 +109,7 @@ a{color:var(--neon)}
   </div>
 
   <ul class="ind" id="ind"></ul>
-  <p class="disc">Analyse de 7 indicateurs M1 croisés avec la tendance M5. Score = alignement des indicateurs, ce n'est pas une probabilité de gain ni un conseil financier.</p>
+  <p class="disc">9 indicateurs M1 croisés avec la tendance M5. <b>Filtre ADX</b> : si la tendance est trop faible (ADX &lt; 20) le scanner dit « NE PAS TRADER » — c'est la discipline des vrais bots. Le « modèle&nbsp;% » est l'alignement pondéré transformé, <b>pas</b> une probabilité de gain ni un conseil financier.</p>
 
   <div class="dur" id="dur"></div>
   <button class="scan" id="scan">Analyser</button>
@@ -160,28 +160,47 @@ function stoch(c,n=14){const s=c.slice(-n);const hi=Math.max(...s.map(x=>x.h)),l
 function macd(cl){const f=emaSeries(cl,12),s=emaSeries(cl,26);const line=cl.map((_,i)=>f[i]-s[i]);const sig=emaSeries(line.slice(-18),9);return line[line.length-1]-sig[sig.length-1]}
 function roc(cl,n=5){const a=cl[cl.length-1-n];return a?(cl[cl.length-1]-a)/a*100:0}
 function boll(cl,n=20,k=2){const s=cl.slice(-n),m=s.reduce((a,b)=>a+b,0)/n,sd=Math.sqrt(s.reduce((a,b)=>a+(b-m)**2,0)/n);return{up:m+k*sd,lo:m-k*sd,mid:m}}
+// Awesome Oscillator : SMA(5) - SMA(34) des points médians (comme les bots RF)
+function ao(c){const mp=c.map(x=>(x.h+x.l)/2);const sma=(a,n)=>a.slice(-n).reduce((s,v)=>s+v,0)/n;return c.length<34?0:sma(mp,5)-sma(mp,34)}
+// CCI(20)
+function cci(c,n=20){const s=c.slice(-n);const tp=s.map(x=>(x.h+x.l+x.c)/3);const m=tp.reduce((a,b)=>a+b,0)/n;const md=tp.reduce((a,b)=>a+Math.abs(b-m),0)/n;const last=tp[tp.length-1];return md?(last-m)/(0.015*md):0}
+// ADX(14) : force de la tendance (le vrai filtre « pro »)
+function adx(c,n=14){if(c.length<n*2+1)return 0;let tr=[],pdm=[],ndm=[];for(let i=1;i<c.length;i++){const up=c[i].h-c[i-1].h,dn=c[i-1].l-c[i].l;pdm.push(up>dn&&up>0?up:0);ndm.push(dn>up&&dn>0?dn:0);tr.push(Math.max(c[i].h-c[i].l,Math.abs(c[i].h-c[i-1].c),Math.abs(c[i].l-c[i-1].c)))}
+  const wild=a=>{let s=a.slice(0,n).reduce((x,y)=>x+y,0);const o=[s];for(let i=n;i<a.length;i++){s=s-s/n+a[i];o.push(s)}return o};
+  const atrs=wild(tr),pds=wild(pdm),nds=wild(ndm);const dx=[];for(let i=0;i<atrs.length;i++){const pdi=100*pds[i]/(atrs[i]||1e-9),ndi=100*nds[i]/(atrs[i]||1e-9);dx.push(100*Math.abs(pdi-ndi)/((pdi+ndi)||1e-9))}
+  if(dx.length<n)return dx[dx.length-1]||0;let a=dx.slice(0,n).reduce((x,y)=>x+y,0)/n;for(let i=n;i<dx.length;i++)a=(a*(n-1)+dx[i])/n;return a}
+// bougies consécutives de même couleur (momentum structurel)
+function streak(c){let s=0;const dir=Math.sign(c[c.length-1].c-c[c.length-1].o);if(!dir)return 0;for(let i=c.length-1;i>=0;i--){if(Math.sign(c[i].c-c[i].o)===dir)s++;else break}return dir*s}
 
-// renvoie {dir, score 0-100, m5, rows:[{name,val,dir}]}
+// renvoie {dir, score 0-100, prob, m5, adx, rows}
 function deepAnalyse(c1, c5){
   const cl=c1.map(x=>x.c), x=c1[c1.length-1];
   const e9=ema(cl,9),e21=ema(cl,21),e50=ema(cl,50);
-  const r=rsi(cl), st=stoch(c1), mh=macd(cl), mo=roc(cl), bb=boll(cl);
+  const r=rsi(cl), st=stoch(c1), mh=macd(cl), a=ao(c1), ci=cci(c1), bb=boll(cl), stk=streak(c1), adv=adx(c1);
   const m5dir = c5 ? (()=>{const q=c5.map(x=>x.c);return ema(q,9)>ema(q,21)?1:ema(q,9)<ema(q,21)?-1:0})() : 0;
   const rows=[
     {name:'EMA 9/21/50', val:(e9>e21&&e21>e50)?'empilées ↑':(e9<e21&&e21<e50)?'empilées ↓':'mêlées',
-      dir:(e9>e21&&e21>e50)?1:(e9<e21&&e21<e50)?-1:0, w:20},
-    {name:'RSI (14)', val:r.toFixed(0), dir:r<30?1:r>70?-1:r<45?.4:r>55?-.4:0, w:16},
-    {name:'Stochastique', val:st.toFixed(0), dir:st<20?1:st>80?-1:st<45?.3:st>55?-.3:0, w:14},
-    {name:'MACD', val:(mh>=0?'+':'')+mh.toFixed(5), dir:mh>0?1:mh<0?-1:0, w:16},
-    {name:'Momentum', val:(mo>=0?'+':'')+mo.toFixed(2)+'%', dir:mo>0.03?1:mo<-0.03?-1:0, w:12},
+      dir:(e9>e21&&e21>e50)?1:(e9<e21&&e21<e50)?-1:0, w:18},
+    {name:'Tendance M5', val:m5dir>0?'HAUSSE':m5dir<0?'BAISSE':'plate', dir:m5dir, w:16},
+    {name:'MACD', val:(mh>=0?'+':'')+mh.toFixed(5), dir:mh>0?1:mh<0?-1:0, w:14},
+    {name:'RSI (14)', val:r.toFixed(0), dir:r<30?1:r>70?-1:r<45?.4:r>55?-.4:0, w:12},
+    {name:'Awesome Osc.', val:(a>=0?'+':'')+a.toFixed(5), dir:a>0?1:a<0?-1:0, w:11},
+    {name:'CCI (20)', val:ci.toFixed(0), dir:ci<-100?1:ci>100?-1:ci<0?.3:-.3, w:10},
+    {name:'Stochastique', val:st.toFixed(0), dir:st<20?1:st>80?-1:st<45?.3:st>55?-.3:0, w:9},
     {name:'Bollinger', val:x.c>bb.up?'au-dessus':x.c<bb.lo?'en-dessous':'dans la bande',
-      dir:(x.l<=bb.lo&&x.c>bb.lo)?1:(x.h>=bb.up&&x.c<bb.up)?-1:0, w:12},
-    {name:'Tendance M5', val:m5dir>0?'HAUSSE':m5dir<0?'BAISSE':'plate', dir:m5dir, w:10},
+      dir:(x.l<=bb.lo&&x.c>bb.lo)?1:(x.h>=bb.up&&x.c<bb.up)?-1:0, w:5},
+    {name:'Bougies suite', val:(stk>0?'+':'')+stk, dir:Math.sign(stk)*Math.min(Math.abs(stk)/3,1), w:5},
   ];
   let net=0,wsum=0;rows.forEach(r=>{net+=r.dir*r.w;wsum+=r.w});
-  const dir=net>0?1:net<0?-1:0;
-  const score=Math.round(Math.abs(net)/wsum*100);
-  return {dir,score,m5:m5dir,r,rows,price:x.c};
+  let dir=net>0?1:net<0?-1:0;
+  let score=Math.round(Math.abs(net)/wsum*100);
+  // modèle : alignement pondéré + force de tendance → pseudo-probabilité (logistique, PAS une garantie)
+  const z=(net/wsum)*3.2 + (dir*Math.min(adv,40)/40)*0.8;
+  const prob=Math.round(100/(1+Math.exp(-Math.abs(z))));
+  // DISCIPLINE « pro » : on ne trade pas un marché plat (ADX faible) ou une confluence trop faible
+  const tradable = adv>=20 && score>=45;
+  if(!tradable)dir=0;
+  return {dir,score,prob,m5:m5dir,adx:adv,tradable,r,rows,price:x.c};
 }
 
 // ---------- orbe ----------
@@ -211,28 +230,29 @@ async function fetchTF(pairs,interval){
 }
 
 function showBest(pair,res){
-  const dir=res.dir;const force=res.score>=70?'TRÈS FORT':res.score>=50?'FORT':res.score>=30?'MODÉRÉ':'FAIBLE — à éviter';
-  $('verdict').textContent=dir>0?'HAUSSE':dir<0?'BAISSE':'NEUTRE';
-  $('verdict').className='verdict '+(dir>0?'up':dir<0?'down':'wait');
-  $('sub').textContent='Signal '+force;
+  const dir=res.dir;
+  const force=!res.tradable?'MARCHÉ PLAT — NE PAS TRADER':res.score>=70?'TRÈS FORT':res.score>=55?'FORT':'MODÉRÉ';
+  $('verdict').textContent=!res.tradable?'NE PAS TRADER':dir>0?'HAUSSE':'BAISSE';
+  $('verdict').className='verdict '+(!res.tradable?'wait':dir>0?'up':'down');
+  $('sub').textContent='Modèle '+res.prob+'% · '+force;
   $('vPair').textContent=pair;
   $('vM5').textContent=res.m5>0?'▲ HAUSSE':res.m5<0?'▼ BAISSE':'plate';
-  $('confTxt').textContent=res.score+' / 100';
-  const bar=$('confBar');bar.style.width=res.score+'%';bar.style.background=dir>0?'linear-gradient(90deg,var(--neon),var(--up))':dir<0?'linear-gradient(90deg,#ff8f6a,var(--down))':'#2a3a5a';
+  $('confTxt').textContent=res.score+' / 100  ·  ADX '+res.adx.toFixed(0);
+  const bar=$('confBar');bar.style.width=res.score+'%';bar.style.background=!res.tradable?'#2a3a5a':dir>0?'linear-gradient(90deg,var(--neon),var(--up))':'linear-gradient(90deg,#ff8f6a,var(--down))';
   $('ind').innerHTML=res.rows.map(r=>{const d=r.dir>0.1?'up':r.dir<-0.1?'down':'n';const lab=r.dir>0.1?'▲ haussier':r.dir<-0.1?'▼ baissier':'neutre';return '<li><span class="n">'+r.name+'</span><span class="v">'+esc(String(r.val))+'</span><span class="d '+d+'">'+lab+'</span></li>'}).join('');
   orb(dir,res.score);
   const minute=Math.floor(Date.now()/60000);const key=pair+minute;
-  if(dir&&res.score>=50&&!seen.has(key)){seen.add(key);
-    feed.unshift({pair,dir,score:res.score,t:Date.now()});feed=feed.slice(0,20);renderFeed();
+  if(dir&&res.tradable&&!seen.has(key)){seen.add(key);
+    feed.unshift({pair,dir,score:res.score,prob:res.prob,t:Date.now()});feed=feed.slice(0,20);renderFeed();
     pending.push({pair,dir,entryMin:minute,expireMin:minute+Math.round(C.dur/60),entry:res.price});pending=pending.slice(-200);saveStats();
     try{navigator.vibrate&&navigator.vibrate(dir>0?[120,60,120]:[300])}catch(e){}}
 }
 function renderRank(list){
-  $('rank').innerHTML=list.map((o,i)=>{const d=o.dir>0?'up':o.dir<0?'down':'n';return '<div class="r'+(i===0?' best':'')+'"><span class="tag '+d+'">'+(o.dir>0?'▲ HAUSSE':o.dir<0?'▼ BAISSE':'• NEUTRE')+'</span><span class="p">'+esc(o.pair)+'<br><small>RSI '+o.r.toFixed(0)+' · M5 '+(o.m5>0?'↑':o.m5<0?'↓':'–')+'</small></span><span class="sc">'+o.score+'</span><span></span></div>'}).join('');
+  $('rank').innerHTML=list.map((o,i)=>{const nt=!o.tradable;const d=nt?'n':o.dir>0?'up':'down';const tag=nt?'⏸ ATTENDRE':o.dir>0?'▲ HAUSSE':'▼ BAISSE';return '<div class="r'+(i===0&&!nt?' best':'')+'"><span class="tag '+d+'">'+tag+'</span><span class="p">'+esc(o.pair)+'<br><small>ADX '+o.adx.toFixed(0)+' · M5 '+(o.m5>0?'↑':o.m5<0?'↓':'–')+' · modèle '+o.prob+'%</small></span><span class="sc">'+o.score+'</span><span></span></div>'}).join('');
   $('noRank').style.display=list.length?'none':'block';
 }
 function renderFeed(){
-  $('feed').innerHTML=feed.map(f=>'<div class="it"><span class="tag '+(f.dir>0?'up':'down')+'" style="font:600 11px Orbitron;padding:3px 8px;border-radius:7px">'+(f.dir>0?'▲ HAUSSE':'▼ BAISSE')+'</span><span>'+esc(f.pair)+' <small>· '+f.score+'/100</small></span><small>'+new Date(f.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'</small></div>').join('');
+  $('feed').innerHTML=feed.map(f=>'<div class="it"><span class="tag '+(f.dir>0?'up':'down')+'" style="font:600 11px Orbitron;padding:3px 8px;border-radius:7px">'+(f.dir>0?'▲ HAUSSE':'▼ BAISSE')+'</span><span>'+esc(f.pair)+' <small>· '+f.score+'/100 · modèle '+(f.prob||'—')+'%</small></span><small>'+new Date(f.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'</small></div>').join('');
   $('noFeed').style.display=feed.length?'none':'block';
 }
 function resolvePending(data){
@@ -255,7 +275,7 @@ async function scan(){
     const pairs=Object.keys(d1);if(!pairs.length){msg('Aucune donnée (marché fermé ou quota atteint).',true);return}
     resolvePending(d1);
     const results=pairs.map(p=>({pair:p,...deepAnalyse(d1[p],d5[p])}));
-    results.sort((a,b)=>b.score-a.score || (b.dir?1:0)-(a.dir?1:0));
+    results.sort((a,b)=>(b.tradable?1:0)-(a.tradable?1:0) || b.prob-a.prob || b.score-a.score);
     renderRank(results);
     showBest(results[0].pair,results[0]);
     $('state').textContent='Prêt';
