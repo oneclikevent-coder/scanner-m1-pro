@@ -84,6 +84,14 @@ canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
     <div class="st"><div><b id="s-all">—</b><span>TOTAL</span></div><div><b id="s-FORT">—</b><span>FORT</span></div><div><b id="s-MOYEN">—</b><span>MOYEN</span></div><div><b id="s-FAIBLE">—</b><span>FAIBLE</span></div></div>
     <div class="hint" style="margin-top:8px">Chaque signal est noté gagné ou perdu tout seul. Regarde quelle force dépasse 52 % après 50+ trades : n'entre que sur celle-là.</div>
   </div>
+  <div class="card">
+    <div class="ttl"><span>BACKTEST · VRAIE DATA</span><i id="bt-i">réel · M1</i></div>
+    <button class="b2" style="width:100%" id="btn-bt" onclick="backtest()">⏮ TESTER SUR L'HISTORIQUE</button>
+    <div class="st" id="bt-st" style="margin-top:10px;display:none">
+      <div><b id="bt-all">—</b><span>TOTAL</span></div><div><b id="bt-FORT">—</b><span>FORT</span></div><div><b id="bt-MOYEN">—</b><span>MOYEN</span></div><div><b id="bt-FAIBLE">—</b><span>FAIBLE</span></div>
+    </div>
+    <div id="bt-out" class="hint" style="margin-top:8px">Rejoue ~3 jours de bougies M1 réelles et calcule le vrai taux de réussite de chaque force. Rentable seulement si &gt; 52 %.</div>
+  </div>
   <div class="card"><div class="ttl"><span>JOURNAL</span><i>tape un résultat pour le corriger</i></div><div id="log"></div></div>
 </main>
 <div id="dock"><button id="scan" onclick="scan()">⚡ SCAN</button></div>
@@ -266,6 +274,46 @@ async function scan(){
   }catch(e){const ban2=$('banner');ban2.className='';ban2.style.display='block';
     ban2.textContent=/apikey/i.test(e.message)?'Clé API refusée. Ouvre ⚙ puis TESTER LA CLÉ.':/credits/i.test(e.message)?'Limite gratuite atteinte (8 requêtes/min). Attends la minute suivante.':'Erreur : '+e.message}
   S.busy=false;b.disabled=false;b.textContent='⚡ SCAN';
+}
+
+/* ---------- backtest sur vraie data historique ---------- */
+async function backtest(){
+  const out=$('bt-out'),btn=$('btn-bt');
+  if(!S.key){out.textContent='Ajoute d\'abord ta clé API dans ⚙ (le backtest a besoin de vraie data).';toggleCfg();return}
+  btn.disabled=true;btn.textContent='⏳ CHARGEMENT DE L\'HISTORIQUE…';$('bt-st').style.display='none';
+  try{
+    let m1=await tdFetch(S.pair,'1min',5000),m5=await tdFetch(S.pair,'5min',1500);
+    const now=Date.now();
+    m1=m1.filter(c=>c.t+60000<=now+1500);m5=m5.filter(c=>c.t+300000<=now+2000);
+    if(m1.length<300){out.textContent='Pas assez d\'historique ('+m1.length+' bougies). Marché fermé ? Essaie une autre paire en semaine.';return}
+    btn.textContent='⚙ ANALYSE DE '+m1.length+' BOUGIES…';await new Promise(r=>setTimeout(r,30));
+    const B={FORT:[0,0,0],MOYEN:[0,0,0],FAIBLE:[0,0,0]};  // [gagnés, perdus, nuls]
+    let j=0;
+    for(let i=120;i<m1.length-1;i++){
+      const w1=m1.slice(i-120,i+1),tt=w1[w1.length-1].t;
+      while(j+1<m5.length && m5[j+1].t+300000<=tt+1) j++;
+      const w5=m5.slice(Math.max(0,j-80),j+1);
+      const a=analyse(w1,w5);
+      if(a.flat||!B[a.str])continue;                       // PLAT = pas de trade
+      const nx=m1[i+1];
+      if(nx.c===nx.o){B[a.str][2]++;continue}
+      const win=(nx.c>nx.o)===(a.dir>0);
+      win?B[a.str][0]++:B[a.str][1]++;
+    }
+    const pct=([w,l])=>{const n=w+l;return n?Math.round(w/n*100):null};
+    const cell=(id,b)=>{const p=pct(b),n=b[0]+b[1];const el=$('bt-'+id);
+      el.textContent=p===null?'—':p+'%';el.style.color=p===null?'var(--dim)':p>=52?'var(--up)':'var(--dn)';
+      el.nextElementSibling.textContent=(id==='all'?'TOTAL':id)+(n?' ·'+n:'')};
+    const tot=[B.FORT[0]+B.MOYEN[0]+B.FAIBLE[0],B.FORT[1]+B.MOYEN[1]+B.FAIBLE[1]];
+    cell('all',tot);cell('FORT',B.FORT);cell('MOYEN',B.MOYEN);cell('FAIBLE',B.FAIBLE);
+    $('bt-st').style.display='grid';
+    const pf=pct(B.FORT),best=Math.max(pf??0,pct(B.MOYEN)??0);
+    out.innerHTML=(best>=54?'✓ Une force dépasse 54 % sur cette période — <b>à confirmer sur d\'autres périodes/paires avant de miser</b>.':
+      best>=52?'≈ Juste au seuil de rentabilité ('+best+'%). Fragile : les frais/variations peuvent l\'effacer.':
+      '✗ Aucune force ne dépasse 52 % ('+S.pair+'). Sur cette période, la stratégie <b>n\'a pas d\'avantage</b> — c\'est la vérité, pas un bug.')
+      +'<br><span style="color:var(--dim)">Résultat propre à '+S.pair+' et aux ~'+Math.round(m1.length/1440*24)+'h testées. Un bon backtest ne garantit pas le futur (le marché change).</span>';
+  }catch(e){out.textContent=/credits/i.test(e.message)?'Limite gratuite atteinte (8 req/min). Attends 1 min et réessaie.':'Erreur : '+e.message}
+  finally{btn.disabled=false;btn.textContent='⏮ TESTER SUR L\'HISTORIQUE'}
 }
 
 /* ---------- boucle : auto toutes les minutes + compte à rebours ---------- */
