@@ -102,7 +102,7 @@ canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
 <script>
 const PAIRS=['EUR/USD','GBP/USD','USD/JPY','AUD/USD','USD/CAD','EUR/JPY','GBP/JPY','NZD/USD'];
 const $=id=>document.getElementById(id);
-const S={pair:PAIRS[0],key:'',auto:true,autoM:-1,busy:false,cache:{},tradeLog:[],last:null,fake:true,cs:[]};
+const S={pair:PAIRS[0],key:'',auto:true,autoM:-1,busy:false,cache:{},cache5:{},tradeLog:[],last:null,fake:true,cs:[],cs5:[]};
 function ld(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}
 function sv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function loadAll(){S.key=ld('os_key','');S.auto=+ld('os_auto',1)!==0;try{S.tradeLog=JSON.parse(ld('os_log','[]'))||[]}catch(e){S.tradeLog=[]}}
@@ -128,16 +128,24 @@ function resetSig(){S.last=null;$('dir').className='';$('dir').textContent='— 
 function fakeCandles(n){const out=[];let p=S.pair.includes('JPY')?150.2:1.085;const base=Math.floor(Date.now()/60000)*60000;let tr=Math.random()-.5;
   for(let i=n;i>=1;i--){if(Math.random()<.08)tr=Math.random()-.5;const a=p*.0002,o=p,c=p+tr*a*Math.random()+(Math.random()-.5)*a;
     out.push({t:base-i*60000,o,h:Math.max(o,c)+Math.random()*a,l:Math.min(o,c)-Math.random()*a,c});p=c}return out}
-async function getCandles(pair){
-  if(!S.key)return{cs:fakeCandles(120),fake:true};
-  const mm=Math.floor(Date.now()/60000);
-  if(S.cache[pair]&&S.cache[pair].m===mm)return{cs:S.cache[pair].cs,fake:false};
-  const r=await fetch('https://api.twelvedata.com/time_series?symbol='+encodeURIComponent(pair)+'&interval=1min&outputsize=120&timezone=UTC&apikey='+encodeURIComponent(S.key));
+async function tdFetch(pair,interval,size){
+  const r=await fetch('https://api.twelvedata.com/time_series?symbol='+encodeURIComponent(pair)+'&interval='+interval+'&outputsize='+size+'&timezone=UTC&apikey='+encodeURIComponent(S.key));
   const d=await r.json();if(!d.values)throw new Error(d.message||'Réponse vide');
-  let cs=d.values.map(v=>({t:new Date(v.datetime.replace(' ','T')+'Z').getTime(),o:+v.open,h:+v.high,l:+v.low,c:+v.close})).reverse();
-  const tot=cs.length,now=Date.now();cs=cs.filter(c=>c.t+60000<=now+1500);
+  return d.values.map(v=>({t:new Date(v.datetime.replace(' ','T')+'Z').getTime(),o:+v.open,h:+v.high,l:+v.low,c:+v.close})).reverse();
+}
+async function getCandles(pair){
+  if(!S.key)return{cs:fakeCandles(120),cs5:fakeCandles(60),fake:true};
+  const now=Date.now(),mm=Math.floor(now/60000),m5=Math.floor(now/300000);
+  // M5 : mis en cache par tranche de 5 min (1 crédit toutes les 5 min, pas à chaque scan)
+  if(!(S.cache5[pair]&&S.cache5[pair].m===m5)){
+    try{let c5=await tdFetch(pair,'5min',80);c5=c5.filter(c=>c.t+300000<=now+2000);if(c5.length>=30)S.cache5[pair]={m:m5,cs:c5}}catch(e){}
+  }
+  const cs5=(S.cache5[pair]||{}).cs||[];
+  if(S.cache[pair]&&S.cache[pair].m===mm)return{cs:S.cache[pair].cs,cs5,fake:false};
+  let cs=await tdFetch(pair,'1min',120);
+  const tot=cs.length;cs=cs.filter(c=>c.t+60000<=now+1500);
   if(cs.length<60)throw new Error('Pas assez de bougies ('+cs.length+'/'+tot+'). Marché fermé ? Essaie une autre paire.');
-  S.cache[pair]={m:mm,cs};return{cs,fake:false};
+  S.cache[pair]={m:mm,cs};return{cs,cs5,fake:false};
 }
 
 /* ---------- moteur ---------- */
@@ -147,6 +155,15 @@ function rsi(c,n){let g=0,l=0;for(let i=1;i<=n;i++){const d=c[i]-c[i-1];d>0?g+=d
 function stoch(cs,n){const s=cs.slice(-n),hi=Math.max(...s.map(x=>x.h)),lo=Math.min(...s.map(x=>x.l));return hi===lo?50:(cs[cs.length-1].c-lo)/(hi-lo)*100}
 function bb(cs,n){const s=cs.slice(-n).map(x=>x.c),m=s.reduce((a,b)=>a+b,0)/n,sd=Math.sqrt(s.reduce((a,b)=>a+(b-m)**2,0)/n);return{u:m+2*sd,l:m-2*sd}}
 function atr(cs,n){let t=0;for(let i=cs.length-n;i<cs.length;i++){const c=cs[i],p=cs[i-1];t+=Math.max(c.h-c.l,Math.abs(c.h-p.c),Math.abs(c.l-p.c))}return t/n}
+function macd(cl){const f=emaS(cl,12),s=emaS(cl,26),line=cl.map((_,i)=>f[i]-s[i]),sig=emaS(line.slice(-18),9);return line[line.length-1]-sig[sig.length-1]}
+function adx(cs,n){if(cs.length<n*2+2)return 0;const tr=[],pdm=[],ndm=[];
+  for(let i=1;i<cs.length;i++){const up=cs[i].h-cs[i-1].h,dn=cs[i-1].l-cs[i].l;pdm.push(up>dn&&up>0?up:0);ndm.push(dn>up&&dn>0?dn:0);
+    tr.push(Math.max(cs[i].h-cs[i].l,Math.abs(cs[i].h-cs[i-1].c),Math.abs(cs[i].l-cs[i-1].c)))}
+  const wild=a=>{let s=0;for(let i=0;i<n;i++)s+=a[i];const o=[s];for(let i=n;i<a.length;i++){s=s-s/n+a[i];o.push(s)}return o};
+  const at=wild(tr),pd=wild(pdm),nd=wild(ndm),dx=[];
+  for(let i=0;i<at.length;i++){const pdi=100*pd[i]/(at[i]||1e-9),ndi=100*nd[i]/(at[i]||1e-9);dx.push(100*Math.abs(pdi-ndi)/((pdi+ndi)||1e-9))}
+  if(dx.length<n)return dx[dx.length-1]||0;let a=0;for(let i=0;i<n;i++)a+=dx[i];a/=n;for(let i=n;i<dx.length;i++)a=(a*(n-1)+dx[i])/n;return a}
+function htfTrend(cs5){if(!cs5||cs5.length<30)return 0;const q=cs5.map(x=>x.c),e9=emaS(q,9),e21=emaS(q,21);const a=e9[e9.length-1],b=e21[e21.length-1];return a>b*1.00002?1:a<b*0.99998?-1:0}
 function levels(cs){const L=[],s=cs.slice(-60);for(let i=2;i<s.length-2;i++){
   if(s[i].h>s[i-1].h&&s[i].h>s[i-2].h&&s[i].h>s[i+1].h&&s[i].h>s[i+2].h)L.push({p:s[i].h,type:'res'});
   if(s[i].l<s[i-1].l&&s[i].l<s[i-2].l&&s[i].l<s[i+1].l&&s[i].l<s[i+2].l)L.push({p:s[i].l,type:'sup'})}return L.slice(-8)}
@@ -163,14 +180,15 @@ function pattern(cs){
   if(bull(c0)&&bull(c1)&&bull(c2)&&c0.c>c1.c&&c1.c>c2.c&&b0>r0*.5)return{name:'Trois soldats',dir:1,base:22};
   if(bear(c0)&&bear(c1)&&bear(c2)&&c0.c<c1.c&&c1.c<c2.c&&b0>r0*.5)return{name:'Trois corbeaux',dir:-1,base:22};
   return null}
-function analyse(cs){
+function analyse(cs,cs5){
   const n=cs.length,cl=cs.map(x=>x.c),px=cl[n-1],A=atr(cs,14),R=rsi(cl,7),K=stoch(cs,5),B=bb(cs,14);
   const e20=emaS(cl,20),e50=emaS(cl,50),trend=e20[n-1]>=e50[n-1]?1:-1;
+  const AD=adx(cs,14),MH=macd(cl),m5=htfTrend(cs5);
   const Ls=levels(cs.slice(0,-1));let lvl=null;
   Ls.forEach(l=>{const d=Math.min(Math.abs(cs[n-1].l-l.p),Math.abs(cs[n-1].h-l.p),Math.abs(px-l.p));if(d<=A*.6&&(!lvl||d<lvl.d))lvl={...l,d}});
-  const pat=pattern(cs),flat=A/px<0.00003;
+  const pat=pattern(cs),flat=A/px<0.00003||AD<15;
   let bu=0,be=0;const why=[];
-  const add=(d,v,t)=>{d>0?bu+=v:be+=v;if(t)why.push({d,t})};
+  const add=(d,v,t)=>{d>0?bu+=v:be+=v;if(t&&d)why.push({d,t})};
   const lvlOk=d=>lvl&&((d>0&&lvl.type==='sup')||(d<0&&lvl.type==='res'));
   if(pat){add(pat.dir,pat.base,pat.name);if(lvlOk(pat.dir))add(pat.dir,15,pat.dir>0?'sur un support':'sur une résistance')}
   else if(lvl)add(lvl.type==='sup'?1:-1,8,lvl.type==='sup'?'près d\'un support':'près d\'une résistance');
@@ -178,11 +196,23 @@ function analyse(cs){
   if(R>75)add(-1,15,'RSI '+R.toFixed(0)+' suracheté');else if(R>68)add(-1,8,'RSI '+R.toFixed(0)+' haut');
   if(px<=B.l)add(1,10,'sous Bollinger');if(px>=B.u)add(-1,10,'sur Bollinger');
   if(K<15)add(1,10,'Stoch bas');if(K>85)add(-1,10,'Stoch haut');
-  add(trend,10,trend>0?'tendance haussière':'tendance baissière');
+  add(MH>0?1:MH<0?-1:0,10,MH>0?'MACD positif':MH<0?'MACD négatif':'');
+  add(trend,10,trend>0?'tendance M1 ↑':'tendance M1 ↓');
+  if(m5)add(m5,16,m5>0?'aligné M5 ↑':'aligné M5 ↓');            // tendance de fond (poids fort)
   if(pat&&pat.dir!==trend&&!lvlOk(pat.dir)){pat.dir>0?bu=Math.max(0,bu-10):be=Math.max(0,be-10)}
-  const dir=bu>be?1:bu<be?-1:trend,score=Math.round(Math.max(bu,be)),gap=Math.abs(bu-be),patOk=!!(pat&&pat.dir===dir);
-  const str=flat?'PLAT':(patOk&&score>=55&&gap>=20)?'FORT':((patOk||score>=45)&&gap>=12)?'MOYEN':'FAIBLE';
-  return{dir,score,gap,str,why:why.filter(w=>w.d===dir).map(w=>w.t).slice(0,4),levels:Ls,e20,px,flat}
+  let dir=bu>be?1:bu<be?-1:trend;
+  // pénalité si le signal va CONTRE la tendance de fond M5
+  const vsM5=m5!==0&&dir!==m5;if(vsM5){dir>0?bu=Math.max(0,bu-18):be=Math.max(0,be-18)}
+  dir=bu>be?1:bu<be?-1:trend;
+  const score=Math.round(Math.max(bu,be)),gap=Math.abs(bu-be),patOk=!!(pat&&pat.dir===dir);
+  const m5ok=m5===0||m5===dir, strong=AD>=22;
+  let str=flat?'PLAT'
+    :(patOk&&score>=55&&gap>=20&&strong&&m5ok)?'FORT'
+    :((patOk||score>=45)&&gap>=12&&m5ok)?'MOYEN':'FAIBLE';
+  if(vsM5&&str==='FORT')str='MOYEN';                            // jamais FORT contre le M5
+  const extra=[];extra.push('ADX '+AD.toFixed(0)+(strong?' (tendance)':' (mou)'));if(m5)extra.push(m5===dir?'M5 ✓':'contre M5 ✗');
+  return{dir,score,gap,str,adx:AD,m5,
+    why:why.filter(w=>w.d===dir).map(w=>w.t).slice(0,4).concat(extra),levels:Ls,e20,px,flat}
 }
 
 /* ---------- rendu ---------- */
@@ -216,8 +246,8 @@ async function scan(){
   if(S.busy)return;S.busy=true;const b=$('scan');b.disabled=true;b.textContent='⚙ ANALYSE…';
   const ban=$('banner');ban.style.display='none';ban.className='';
   try{
-    const {cs,fake}=await getCandles(S.pair);S.cs=cs;S.fake=fake;setChip();
-    const a=analyse(cs);drawChart(cs,a);$('px').textContent=a.px.toFixed(S.pair.includes('JPY')?3:5);
+    const {cs,cs5,fake}=await getCandles(S.pair);S.cs=cs;S.cs5=cs5;S.fake=fake;setChip();
+    const a=analyse(cs,cs5);drawChart(cs,a);$('px').textContent=a.px.toFixed(S.pair.includes('JPY')?3:5);
     const now=Date.now(),cur=now-now%60000,sec=(now-cur)/1000,lag=Math.round((cur-(cs[cs.length-1].t+60000))/60000);
     const sg=$('sig'),dr=$('dir'),st=$('str');
     $('bar').firstElementChild.style.width=Math.min(100,a.score)+'%';$('bar').firstElementChild.style.background=a.str==='FORT'?'var(--up)':a.str==='MOYEN'?'var(--am)':'var(--dim)';
@@ -255,7 +285,7 @@ setInterval(()=>{
   else if(-toStart<=20){e.className='ok';e.textContent='ENTRE MAINTENANT · 1 min · '+fmt(20+toStart)+'s'}
   else{e.className='';e.textContent='Fenêtre fermée · résultat dans '+fmt(end)+'s'}
 },250);
-window.addEventListener('resize',()=>{if(S.cs.length)drawChart(S.cs,analyse(S.cs))});
+window.addEventListener('resize',()=>{if(S.cs.length)drawChart(S.cs,analyse(S.cs,S.cs5))});
 loadAll();syncAuto();buildPairs();renderLog();renderStats();setChip();
 </script>
 </body>
