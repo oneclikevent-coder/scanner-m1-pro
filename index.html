@@ -53,11 +53,24 @@ main{flex:1;overflow-y:auto;padding:0 18px calc(96px + env(safe-area-inset-botto
 .gem.run svg{animation:spin 2.6s linear infinite}
 .verdict.pop{animation:vpop .45s}@keyframes vpop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.12)}100%{transform:none;opacity:1}}
 
-/* ============ NÉON PRO · jeux de lumière ============ */
-body{background:#04050a}
+/* ============ NÉON PRO · thème vert (style KESTREL) ============ */
+:root{--cy:#2ee88a}
+body{background:#030806}
 body::before,body::after{content:"";position:fixed;inset:-25%;z-index:-2;pointer-events:none;filter:blur(80px)}
-body::before{background:radial-gradient(38% 38% at 24% 18%,rgba(25,227,255,.38),transparent 70%),radial-gradient(34% 34% at 82% 12%,rgba(45,123,255,.32),transparent 70%);animation:drift1 15s ease-in-out infinite alternate}
-body::after{background:radial-gradient(44% 44% at 72% 86%,rgba(150,80,255,.26),transparent 70%),radial-gradient(30% 30% at 14% 92%,rgba(45,255,160,.2),transparent 70%);animation:drift2 19s ease-in-out infinite alternate}
+body::before{background:radial-gradient(38% 38% at 24% 18%,rgba(46,232,138,.34),transparent 70%),radial-gradient(34% 34% at 82% 12%,rgba(25,200,150,.3),transparent 70%);animation:drift1 15s ease-in-out infinite alternate}
+body::after{background:radial-gradient(44% 44% at 72% 86%,rgba(30,180,120,.24),transparent 70%),radial-gradient(30% 30% at 14% 92%,rgba(80,255,170,.2),transparent 70%);animation:drift2 19s ease-in-out infinite alternate}
+/* barre de force en segments + cartes KESTREL */
+.segs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px}
+.segs i{height:8px;border-radius:4px;background:var(--pn2);transition:.3s}
+.segs i.on{background:var(--cy);box-shadow:0 0 10px var(--cy)}
+.cards{width:100%;max-width:420px;display:none;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.cards.show{display:grid}
+.cards .c{background:rgba(18,21,29,.62);backdrop-filter:blur(10px);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cards .c .k{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--dim)}
+.cards .c .v{font-size:15px;font-weight:800;margin-top:3px}
+.cards .c .v.up{color:var(--up)}.cards .c .v.dn{color:var(--dn)}.cards .c .v.n{color:var(--dim)}.cards .c .v.am{color:var(--am)}
+.cards .c .ar{width:24px;height:24px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+.cards .c .ar.up{background:rgba(45,255,160,.18);color:var(--up)}.cards .c .ar.dn{background:rgba(255,77,106,.18);color:var(--dn)}.cards .c .ar.n{background:var(--pn2);color:var(--dim)}.cards .c .ar.am{background:rgba(255,176,32,.18);color:var(--am)}
 @keyframes drift1{to{transform:translate(7%,9%) scale(1.12)}}
 @keyframes drift2{to{transform:translate(-8%,-6%) scale(1.16)}}
 main::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);background-size:40px 40px;-webkit-mask:radial-gradient(circle at 50% 28%,#000,transparent 82%);mask:radial-gradient(circle at 50% 28%,#000,transparent 82%)}
@@ -157,9 +170,15 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);back
 
   <div class="steps" id="steps"></div>
   <div class="conf" id="conf">
-    <div class="crow"><span>Confiance du signal</span><span id="conft">0 / 100</span></div>
-    <div class="cbar"><b id="confb"></b></div>
+    <div class="crow"><span>Force du signal</span><span id="conft">0 / 100</span></div>
+    <div class="segs" id="segs"><i></i><i></i><i></i></div>
     <div class="why" id="why"></div>
+  </div>
+  <div class="cards" id="cards">
+    <div class="c"><div><div class="k">Tendance</div><div class="v" id="c-trend">—</div></div><div class="ar n" id="a-trend">·</div></div>
+    <div class="c"><div><div class="k">Dernière bougie</div><div class="v" id="c-last">—</div></div><div class="ar n" id="a-last">·</div></div>
+    <div class="c"><div><div class="k">Figure</div><div class="v" id="c-pat">—</div></div><div class="ar n" id="a-pat">◇</div></div>
+    <div class="c"><div><div class="k">Qualité</div><div class="v" id="c-qual">—</div></div><div class="ar n" id="a-qual">◉</div></div>
   </div>
   <div class="entry" id="entry"></div>
   <div class="src" id="src"><span class="dot no"></span>Source des données : <b>aucune</b> — ajoute ta clé API (⚙).</div>
@@ -295,11 +314,24 @@ function analyse(cs,cs5){const n=cs.length,cl=cs.map(x=>x.c),px=cl[n-1],A=atr(cs
     {l:'Figure chandelier',v:P?P.n:'aucune nette',d:P?P.d:0},
     {l:'Force de tendance (ADX)',v:AD.toFixed(0)+(strong?' · forte':' · faible'),d:strong?dir:0},
   ];
-  return{dir,score,gap,str,adx:AD,m5,flat,px,steps,why:why.filter(w=>w.d===dir).map(w=>w.t).slice(0,4).concat(ex)}}
+  const last=cs[n-1],lastDir=last.c>last.o?1:last.c<last.o?-1:0;
+  return{dir,score,gap,str,adx:AD,m5,flat,px,steps,trendDir:trend,lastDir,pat:P?P.n:null,why:why.filter(w=>w.d===dir).map(w=>w.t).slice(0,4).concat(ex)}}
 
 /* stats + journal */
 function rate(list){const d=list.filter(t=>t.res==='win'||t.res==='loss'),w=d.filter(t=>t.res==='win').length;return d.length?Math.round(w/d.length*100)+'%':'—'}
 function renderStats(){$('s-all').textContent=rate(S.tradeLog);['FORT','MOYEN','FAIBLE'].forEach(k=>$('s-'+k).textContent=rate(S.tradeLog.filter(t=>t.str===k)))}
+function setCard(id,txt,cls,ar){const v=$('c-'+id);v.textContent=txt;v.className='v '+cls;const a=$('a-'+id);a.className='ar '+cls;a.textContent=ar}
+function fillPanel(a){
+  $('conft').textContent=a.flat?'PLAT':a.str+' · '+a.score;
+  const seg=a.flat?0:a.str==='FORT'?3:a.str==='MOYEN'?2:1;
+  document.querySelectorAll('#segs i').forEach((el,i)=>el.className=i<seg?'on':'');
+  setCard('trend',a.trendDir>0?'Haussière':'Baissière',a.trendDir>0?'up':'dn',a.trendDir>0?'↑':'↓');
+  setCard('last',a.lastDir>0?'Haussière':a.lastDir<0?'Baissière':'Doji',a.lastDir>0?'up':a.lastDir<0?'dn':'n',a.lastDir>0?'↑':a.lastDir<0?'↓':'·');
+  setCard('pat',a.pat||'Aucune',a.pat?'am':'n','◇');
+  const q=a.flat?['Basse','dn']:a.str==='FORT'?['Haute','up']:a.str==='MOYEN'?['Moyenne','am']:['Basse','dn'];
+  setCard('qual',q[0],q[1],'◉');
+  $('cards').classList.add('show');$('conf').classList.add('show');
+}
 function renderLog(){const l=$('log');if(!S.tradeLog.length){l.innerHTML='<div class="hint">Aucun signal enregistré.</div>';return}
   l.innerHTML=S.tradeLog.slice(0,15).map(t=>'<div class="li"><span class="d '+(t.dir>0?'buy':'sell')+'">'+(t.dir>0?'CALL':'PUT')+'</span><span class="p">'+esc(t.pair)+' · '+new Date(t.t0).toTimeString().slice(0,5)+' · '+t.str+'</span><span class="rs '+(t.res||'')+'" onclick="cycle('+t.id+')">'+(t.res==='win'?'GAGNÉ':t.res==='loss'?'PERDU':t.res==='tie'?'NUL':'…')+'</span></div>').join('')}
 function cycle(id){const t=S.tradeLog.find(x=>x.id===id);if(!t)return;const o=[null,'win','loss','tie'];t.res=o[(o.indexOf(t.res||null)+1)%4];saveLog();renderLog();renderStats()}
@@ -355,13 +387,11 @@ async function scan(){
     else{const fresh=(lag<=0)?['ok','à jour']:(lag===1)?['w','retard 1 bougie (plan gratuit)']:['no','périmé / marché fermé'];
       $('src').innerHTML='<span class="dot '+fresh[0]+'"></span>Source : <b>TwelveData</b> · vraie bougie <b>'+lastT+' UTC</b> · prix <b>'+px5+'</b> · '+fresh[1]
         +(S.otc?'<br><span class="dot w"></span>Paire OTC : référence <b>marché réel</b> ('+S.sym+'). L\'OTC de Pocket Option peut différer — seul le bot Python lit le vrai OTC.':'');}
-    $('conf').classList.add('show');$('conft').textContent=a.score+' / 100';$('confb').style.width=Math.min(100,a.score)+'%';
-    $('confb').style.background=a.str==='FORT'?'var(--up)':a.str==='MOYEN'?'var(--am)':'var(--dim)';
-    if(fake){g.className='gem';vd.className='verdict wait';vd.textContent='DÉMO';vs.textContent='Données fictives — ajoute ta clé API (⚙).';st.className='status err';st.textContent='Aucune clé : pas de vrai signal.';$('why').textContent='';$('entry').textContent=''}
-    else if(lag>1||lag<0){g.className='gem';vd.className='verdict wait';vd.textContent='—';vs.textContent='Marché fermé ou données anciennes. Essaie une autre paire.';st.className='status err';st.textContent='Données non à jour.';$('entry').textContent=''}
-    else if(a.flat){g.className='gem';await revealSteps(a);$('progwrap').style.display='none';vd.className='verdict wait';vd.textContent='PLAT';vs.textContent='Pas assez de mouvement (ADX faible). Change de paire.';st.className='status';st.textContent='Marché plat — ne pas trader.';$('entry').textContent=''}
+    if(fake){g.className='gem';$('cards').classList.remove('show');$('conf').classList.remove('show');vd.className='verdict wait';vd.textContent='DÉMO';vs.textContent='Données fictives — ajoute ta clé API (⚙).';st.className='status err';st.textContent='Aucune clé : pas de vrai signal.';$('why').textContent='';$('entry').textContent=''}
+    else if(lag>1||lag<0){g.className='gem';$('cards').classList.remove('show');$('conf').classList.remove('show');vd.className='verdict wait';vd.textContent='—';vs.textContent='Marché fermé ou données anciennes. Essaie une autre paire.';st.className='status err';st.textContent='Données non à jour.';$('entry').textContent=''}
+    else if(a.flat){g.className='gem';await revealSteps(a);$('progwrap').style.display='none';fillPanel(a);vd.className='verdict wait';vd.textContent='PLAT';vs.textContent='Pas assez de mouvement (ADX faible). Change de paire.';st.className='status';st.textContent='Marché plat — ne pas trader.';$('entry').textContent=''}
     else{
-      st.className='status go';st.textContent='Analyse approfondie…';await revealSteps(a);
+      st.className='status go';st.textContent='Analyse approfondie…';await revealSteps(a);fillPanel(a);
       st.textContent='Décision finale…';await sleep(700);$('progwrap').style.display='none';
       const buy=a.dir>0;g.className='gem '+(buy?'buy':'sell')+' flash';setTimeout(()=>g.classList.remove('flash'),950);
       vd.className='verdict big '+(buy?'buy':'sell');vd.textContent=buy?'▲ CALL':'▼ PUT';setTimeout(()=>vd.classList.remove('big'),650);
