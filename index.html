@@ -38,11 +38,20 @@ main{flex:1;overflow-y:auto;padding:0 18px calc(96px + env(safe-area-inset-botto
 .why{font-size:11px;color:var(--dim);margin-top:8px;line-height:1.5;text-align:center}
 .steps{width:100%;max-width:420px;margin-top:10px;display:none}
 .steps.show{display:block}
-.steps .s{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:11px;background:var(--pn);border:1px solid var(--ln);margin-bottom:6px;font-size:12px;opacity:0;transform:translateY(5px);animation:sin .25s forwards}
+.steps .s{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:11px;background:var(--pn);border:1px solid var(--ln);margin-bottom:6px;font-size:12px;opacity:0;transform:translateY(6px);animation:sin .3s forwards}
 @keyframes sin{to{opacity:1;transform:none}}
-.steps .s .ic{width:18px;height:18px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.steps .s.pend{border-color:rgba(25,227,255,.3)}
+.steps .s.done{animation:pop .32s}
+@keyframes pop{0%{transform:scale(.98)}55%{transform:scale(1.02)}100%{transform:none}}
+.steps .s .ic{width:20px;height:20px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
 .steps .s .ic.up{background:rgba(45,255,160,.18);color:var(--up)}.steps .s .ic.dn{background:rgba(255,77,106,.18);color:var(--dn)}.steps .s .ic.n{background:var(--pn2);color:var(--dim)}
-.steps .s .nm{flex:1;color:var(--tx)}.steps .s .vl{color:var(--dim);font-family:var(--mono);font-size:11px}
+.steps .s .ic.sp{background:var(--pn2);color:var(--cy);animation:spin2 .7s linear infinite}@keyframes spin2{to{transform:rotate(360deg)}}
+.steps .s .nm{flex:1;color:var(--tx)}.steps .s .vl{color:var(--dim);font-family:var(--mono);font-size:11px;text-align:right}
+.steps .s.pend .vl{color:var(--cy)}
+#progwrap{width:100%;max-width:420px;height:5px;border-radius:3px;background:var(--pn2);overflow:hidden;display:none;margin-top:10px}
+#prog{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cy),#2d7bff);transition:width .35s;box-shadow:0 0 10px rgba(25,227,255,.5)}
+.gem.run svg{animation:spin 2.6s linear infinite}
+.verdict.pop{animation:vpop .45s}@keyframes vpop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.12)}100%{transform:none;opacity:1}}
 .entry{width:100%;max-width:420px;margin-top:10px;text-align:center;font-size:13px;font-weight:700;color:var(--dim)}
 .entry.ok{color:var(--up)}.entry.wait{color:var(--am)}
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;padding:8px 14px max(10px,env(safe-area-inset-bottom));background:rgba(10,12,18,.92);backdrop-filter:blur(12px);border-top:1px solid var(--ln)}
@@ -90,6 +99,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);back
   <div class="vsub" id="vsub">Choisis une paire et une durée, puis « Analyser »</div>
 
   <div class="status" id="status">Prêt. Appuie sur Analyser (en bas).</div>
+  <div id="progwrap"><b id="prog"></b></div>
 
   <div class="lab">Paire de devises</div>
   <div class="sel" onclick="openS('pairs')"><div class="fl" id="selfl">🌐</div><div class="nm" id="selnm">EUR/USD</div><div class="ch">›</div></div>
@@ -261,10 +271,23 @@ let AX=null;document.addEventListener('click',()=>{try{if(!AX)AX=new(window.Audi
 function beep(dir){try{navigator.vibrate&&navigator.vibrate([110,50,110])}catch(e){}try{if(!AX)return;(dir>0?[660,880]:[440,330]).forEach((hz,i)=>{const o=AX.createOscillator(),g=AX.createGain();o.connect(g);g.connect(AX.destination);o.frequency.value=hz;const t=AX.currentTime+i*.17;g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.start(t);o.stop(t+.16)})}catch(e){}}
 
 /* déroulé visible de l'analyse approfondie */
-const STEP_MSG=['Connexion aux données…','Lecture des bougies M1 & M5…','Tendance de fond…','Indicateurs de momentum…','Figures en chandeliers…','Force de la tendance…','Décision finale…'];
-function stepRow(s){const d=s.d>0?'up':s.d<0?'dn':'n';const ic=s.d>0?'▲':s.d<0?'▼':'·';return '<div class="s"><span class="ic '+d+'">'+ic+'</span><span class="nm">'+esc(s.l)+'</span><span class="vl">'+esc(s.v)+'</span></div>'}
+const STEP_MSG=['Connexion aux données du marché…','Lecture des bougies M1 & M5…','Calibrage des indicateurs…'];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function tick(hz){try{if(!AX)return;const o=AX.createOscillator(),g=AX.createGain();o.connect(g);g.connect(AX.destination);o.frequency.value=hz||520;const t=AX.currentTime;g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+.07);o.start(t);o.stop(t+.08)}catch(e){}}
 async function revealSteps(a){const box=$('steps');box.innerHTML='';box.classList.add('show');
-  for(const s of a.steps){box.insertAdjacentHTML('beforeend',stepRow(s));await new Promise(r=>setTimeout(r,170))}}
+  $('progwrap').style.display='block';$('prog').style.width='0';
+  const n=a.steps.length;
+  for(let i=0;i<n;i++){const s=a.steps[i];
+    box.insertAdjacentHTML('beforeend','<div class="s pend" id="st'+i+'"><span class="ic sp">⟳</span><span class="nm">'+esc(s.l)+'</span><span class="vl">analyse…</span></div>');
+    tick(460);await sleep(430);
+    const row=$('st'+i),d=s.d>0?'up':s.d<0?'dn':'n',ic=s.d>0?'▲':s.d<0?'▼':'·';
+    row.className='s done';row.innerHTML='<span class="ic '+d+'">'+ic+'</span><span class="nm">'+esc(s.l)+'</span><span class="vl">'+esc(s.v)+'</span>';
+    tick(s.d>0?760:s.d<0?360:520);
+    $('prog').style.width=Math.round((i+1)/n*100)+'%';
+    await sleep(230);
+  }
+  await sleep(500);
+}
 
 /* scan */
 async function scan(){
@@ -272,7 +295,7 @@ async function scan(){
   const g=$('gem'),vd=$('verdict'),vs=$('vsub');g.className='gem run';$('steps').classList.remove('show');$('steps').innerHTML='';
   vd.className='verdict wait';vd.textContent='ANALYSE…';vs.textContent='Analyse approfondie en cours';
   try{
-    for(let i=0;i<3;i++){st.className='status go';st.textContent=STEP_MSG[i];await new Promise(r=>setTimeout(r,230))}
+    for(let i=0;i<3;i++){st.className='status go';st.textContent=STEP_MSG[i];tick(440);await sleep(460)}
     const {cs,cs5,fake}=await getCandles(S.sym);S.cs=cs;S.cs5=cs5;S.fake=fake;setChip();
     const a=analyse(cs,cs5);
     const now=Date.now(),cur=now-now%60000,sec=(now-cur)/1000,lag=Math.round((cur-(cs[cs.length-1].t+60000))/60000);
@@ -280,10 +303,11 @@ async function scan(){
     $('confb').style.background=a.str==='FORT'?'var(--up)':a.str==='MOYEN'?'var(--am)':'var(--dim)';
     if(fake){g.className='gem';vd.className='verdict wait';vd.textContent='DÉMO';vs.textContent='Données fictives — ajoute ta clé API (⚙).';st.className='status err';st.textContent='Aucune clé : pas de vrai signal.';$('why').textContent='';$('entry').textContent=''}
     else if(lag>1||lag<0){g.className='gem';vd.className='verdict wait';vd.textContent='—';vs.textContent='Marché fermé ou données anciennes. Essaie une autre paire.';st.className='status err';st.textContent='Données non à jour.';$('entry').textContent=''}
-    else if(a.flat){g.className='gem';await revealSteps(a);vd.className='verdict wait';vd.textContent='PLAT';vs.textContent='Pas assez de mouvement (ADX faible). Change de paire.';st.className='status';st.textContent='Marché plat — ne pas trader.';$('entry').textContent=''}
+    else if(a.flat){g.className='gem';await revealSteps(a);$('progwrap').style.display='none';vd.className='verdict wait';vd.textContent='PLAT';vs.textContent='Pas assez de mouvement (ADX faible). Change de paire.';st.className='status';st.textContent='Marché plat — ne pas trader.';$('entry').textContent=''}
     else{
       st.className='status go';st.textContent='Analyse approfondie…';await revealSteps(a);
-      const buy=a.dir>0;g.className='gem '+(buy?'buy':'sell');vd.className='verdict '+(buy?'buy':'sell');vd.textContent=buy?'▲ CALL':'▼ PUT';
+      st.textContent='Décision finale…';await sleep(650);$('progwrap').style.display='none';
+      const buy=a.dir>0;g.className='gem '+(buy?'buy':'sell');vd.className='verdict pop '+(buy?'buy':'sell');vd.textContent=buy?'▲ CALL':'▼ PUT';setTimeout(()=>vd.classList.remove('pop'),500);
       vs.textContent=a.str+(a.str==='FAIBLE'?' · ne pas entrer':'')+(S.otc?' · ⚠ réf. marché réel, l\'OTC peut différer':'');
       st.className='status '+(buy?'buy':'sell');st.textContent=(buy?'ACHAT (CALL)':'VENTE (PUT)')+' — '+a.str;
       $('why').textContent=a.why.join(' · ');
