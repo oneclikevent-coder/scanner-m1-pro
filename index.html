@@ -92,6 +92,9 @@ main::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .verdict.big{animation:vbig .6s cubic-bezier(.2,1.5,.4,1)}@keyframes vbig{0%{transform:scale(.3);opacity:0;filter:blur(8px)}60%{transform:scale(1.22)}100%{transform:none;opacity:1;filter:none}}
 .entry{width:100%;max-width:420px;margin-top:10px;text-align:center;font-size:13px;font-weight:700;color:var(--dim)}
 .entry.ok{color:var(--up)}.entry.wait{color:var(--am)}
+.scanbtn{width:100%;max-width:420px;margin-top:16px;padding:17px;border-radius:14px;border:1.5px solid var(--cy);background:linear-gradient(180deg,rgba(25,227,255,.18),rgba(25,227,255,.06));color:var(--cy);font-family:inherit;font-weight:800;font-size:16px;letter-spacing:4px;cursor:pointer;box-shadow:0 0 22px rgba(25,227,255,.3);transition:.15s}
+.scanbtn:active{transform:scale(.98);background:rgba(25,227,255,.3)}
+.scanbtn[disabled]{opacity:.5;box-shadow:none}
 .src{width:100%;max-width:420px;margin-top:12px;padding:11px 13px;border-radius:12px;background:rgba(18,21,29,.62);border:1px solid var(--ln);font-size:11px;line-height:1.7;color:var(--dim)}
 .src .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
 .src .dot.ok{background:var(--up);box-shadow:0 0 8px var(--up)}.src .dot.no{background:var(--dn);box-shadow:0 0 8px var(--dn)}.src .dot.w{background:var(--am);box-shadow:0 0 8px var(--am)}
@@ -149,6 +152,8 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);back
 
   <div class="lab">Durée du trade</div>
   <div class="grid" id="durs"></div>
+
+  <button class="scanbtn" id="scanbtn" onclick="scan()">⚡ SCAN MANUEL</button>
 
   <div class="steps" id="steps"></div>
   <div class="conf" id="conf">
@@ -335,7 +340,7 @@ async function revealSteps(a){const box=$('steps');box.innerHTML='';box.classLis
 
 /* scan */
 async function scan(){
-  if(S.busy)return;S.busy=true;const st=$('status'),ns=$('navscan');ns.style.opacity=.5;
+  if(S.busy)return;S.busy=true;const st=$('status'),ns=$('navscan'),sb=$('scanbtn');ns.style.opacity=.5;if(sb){sb.disabled=true;sb.textContent='⚙ ANALYSE…'}
   const g=$('gem'),vd=$('verdict'),vs=$('vsub');g.className='gem run';$('steps').classList.remove('show');$('steps').innerHTML='';
   vd.className='verdict wait';vd.textContent='ANALYSE…';vs.textContent='Analyse approfondie en cours';
   try{
@@ -370,7 +375,7 @@ async function scan(){
     }
     if(!fake)resolve(S.pair,cs);
   }catch(e){g.className='gem';st.className='status err';st.textContent=/credits/i.test(e.message)?'Limite gratuite (8/min). Attends 1 min.':/apikey/i.test(e.message)?'Clé refusée. Ouvre ⚙.':'Erreur : '+e.message}
-  S.busy=false;ns.style.opacity=1;
+  S.busy=false;ns.style.opacity=1;if(sb){sb.disabled=false;sb.textContent='⚡ SCAN MANUEL'}
 }
 
 /* backtest */
