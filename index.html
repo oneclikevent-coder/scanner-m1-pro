@@ -36,6 +36,13 @@ main{flex:1;overflow-y:auto;padding:0 18px calc(96px + env(safe-area-inset-botto
 .crow{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-bottom:6px}
 .cbar{height:7px;border-radius:4px;background:var(--pn2);overflow:hidden}.cbar b{display:block;height:100%;width:0;background:var(--cy);transition:.5s}
 .why{font-size:11px;color:var(--dim);margin-top:8px;line-height:1.5;text-align:center}
+.steps{width:100%;max-width:420px;margin-top:10px;display:none}
+.steps.show{display:block}
+.steps .s{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:11px;background:var(--pn);border:1px solid var(--ln);margin-bottom:6px;font-size:12px;opacity:0;transform:translateY(5px);animation:sin .25s forwards}
+@keyframes sin{to{opacity:1;transform:none}}
+.steps .s .ic{width:18px;height:18px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.steps .s .ic.up{background:rgba(45,255,160,.18);color:var(--up)}.steps .s .ic.dn{background:rgba(255,77,106,.18);color:var(--dn)}.steps .s .ic.n{background:var(--pn2);color:var(--dim)}
+.steps .s .nm{flex:1;color:var(--tx)}.steps .s .vl{color:var(--dim);font-family:var(--mono);font-size:11px}
 .entry{width:100%;max-width:420px;margin-top:10px;text-align:center;font-size:13px;font-weight:700;color:var(--dim)}
 .entry.ok{color:var(--up)}.entry.wait{color:var(--am)}
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;padding:8px 14px max(10px,env(safe-area-inset-bottom));background:rgba(10,12,18,.92);backdrop-filter:blur(12px);border-top:1px solid var(--ln)}
@@ -90,6 +97,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);back
   <div class="lab">Durée du trade</div>
   <div class="grid" id="durs"></div>
 
+  <div class="steps" id="steps"></div>
   <div class="conf" id="conf">
     <div class="crow"><span>Confiance du signal</span><span id="conft">0 / 100</span></div>
     <div class="cbar"><b id="confb"></b></div>
@@ -217,7 +225,18 @@ function analyse(cs,cs5){const n=cs.length,cl=cs.map(x=>x.c),px=cl[n-1],A=atr(cs
   const score=Math.round(Math.max(bu,be)),gap=Math.abs(bu-be),patOk=!!(P&&P.d===dir),m5ok=m5===0||m5===dir,strong=AD>=22;
   let str=flat?'PLAT':(patOk&&score>=55&&gap>=20&&strong&&m5ok)?'FORT':((patOk||score>=45)&&gap>=12&&m5ok)?'MOYEN':'FAIBLE';if(vsM5&&str==='FORT')str='MOYEN';
   const ex=[];ex.push('ADX '+AD.toFixed(0));if(m5)ex.push(m5===dir?'M5 ✓':'contre M5 ✗');
-  return{dir,score,gap,str,adx:AD,m5,flat,px,why:why.filter(w=>w.d===dir).map(w=>w.t).slice(0,4).concat(ex)}}
+  const emaD=trend, stD=K>55?1:K<45?-1:0, bbD=px>B.m?1:px<B.m?-1:0;
+  const steps=[
+    {l:'Tendance de fond M5',v:m5>0?'haussière':m5<0?'baissière':'plate',d:m5},
+    {l:'EMA 9/21/50',v:emaD>0?'orientées ↑':'orientées ↓',d:emaD},
+    {l:'MACD',v:MH>0?'positif':MH<0?'négatif':'plat',d:MH>0?1:MH<0?-1:0},
+    {l:'RSI (7)',v:R.toFixed(0)+(R<30?' survendu':R>70?' suracheté':''),d:R>55?1:R<45?-1:0},
+    {l:'Stochastique',v:K.toFixed(0),d:stD},
+    {l:'Bollinger',v:px>=B.u?'sur bande haute':px<=B.l?'sur bande basse':px>B.m?'au-dessus moy.':'sous moy.',d:bbD},
+    {l:'Figure chandelier',v:P?P.n:'aucune nette',d:P?P.d:0},
+    {l:'Force de tendance (ADX)',v:AD.toFixed(0)+(strong?' · forte':' · faible'),d:strong?dir:0},
+  ];
+  return{dir,score,gap,str,adx:AD,m5,flat,px,steps,why:why.filter(w=>w.d===dir).map(w=>w.t).slice(0,4).concat(ex)}}
 
 /* stats + journal */
 function rate(list){const d=list.filter(t=>t.res==='win'||t.res==='loss'),w=d.filter(t=>t.res==='win').length;return d.length?Math.round(w/d.length*100)+'%':'—'}
@@ -241,12 +260,19 @@ function toggleAuto(){S.auto=$('auto').checked;sv('ob_auto',S.auto?1:0)}
 let AX=null;document.addEventListener('click',()=>{try{if(!AX)AX=new(window.AudioContext||window.webkitAudioContext)();if(AX.state==='suspended')AX.resume()}catch(e){}});
 function beep(dir){try{navigator.vibrate&&navigator.vibrate([110,50,110])}catch(e){}try{if(!AX)return;(dir>0?[660,880]:[440,330]).forEach((hz,i)=>{const o=AX.createOscillator(),g=AX.createGain();o.connect(g);g.connect(AX.destination);o.frequency.value=hz;const t=AX.currentTime+i*.17;g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.start(t);o.stop(t+.16)})}catch(e){}}
 
+/* déroulé visible de l'analyse approfondie */
+const STEP_MSG=['Connexion aux données…','Lecture des bougies M1 & M5…','Tendance de fond…','Indicateurs de momentum…','Figures en chandeliers…','Force de la tendance…','Décision finale…'];
+function stepRow(s){const d=s.d>0?'up':s.d<0?'dn':'n';const ic=s.d>0?'▲':s.d<0?'▼':'·';return '<div class="s"><span class="ic '+d+'">'+ic+'</span><span class="nm">'+esc(s.l)+'</span><span class="vl">'+esc(s.v)+'</span></div>'}
+async function revealSteps(a){const box=$('steps');box.innerHTML='';box.classList.add('show');
+  for(const s of a.steps){box.insertAdjacentHTML('beforeend',stepRow(s));await new Promise(r=>setTimeout(r,170))}}
+
 /* scan */
 async function scan(){
   if(S.busy)return;S.busy=true;const st=$('status'),ns=$('navscan');ns.style.opacity=.5;
-  const g=$('gem'),vd=$('verdict'),vs=$('vsub');g.className='gem run';
-  st.className='status go';st.textContent='Analyse des paramètres…';
+  const g=$('gem'),vd=$('verdict'),vs=$('vsub');g.className='gem run';$('steps').classList.remove('show');$('steps').innerHTML='';
+  vd.className='verdict wait';vd.textContent='ANALYSE…';vs.textContent='Analyse approfondie en cours';
   try{
+    for(let i=0;i<3;i++){st.className='status go';st.textContent=STEP_MSG[i];await new Promise(r=>setTimeout(r,230))}
     const {cs,cs5,fake}=await getCandles(S.sym);S.cs=cs;S.cs5=cs5;S.fake=fake;setChip();
     const a=analyse(cs,cs5);
     const now=Date.now(),cur=now-now%60000,sec=(now-cur)/1000,lag=Math.round((cur-(cs[cs.length-1].t+60000))/60000);
@@ -254,8 +280,9 @@ async function scan(){
     $('confb').style.background=a.str==='FORT'?'var(--up)':a.str==='MOYEN'?'var(--am)':'var(--dim)';
     if(fake){g.className='gem';vd.className='verdict wait';vd.textContent='DÉMO';vs.textContent='Données fictives — ajoute ta clé API (⚙).';st.className='status err';st.textContent='Aucune clé : pas de vrai signal.';$('why').textContent='';$('entry').textContent=''}
     else if(lag>1||lag<0){g.className='gem';vd.className='verdict wait';vd.textContent='—';vs.textContent='Marché fermé ou données anciennes. Essaie une autre paire.';st.className='status err';st.textContent='Données non à jour.';$('entry').textContent=''}
-    else if(a.flat){g.className='gem';vd.className='verdict wait';vd.textContent='PLAT';vs.textContent='Pas assez de mouvement (ADX faible). Change de paire.';st.className='status';st.textContent='Marché plat — ne pas trader.';$('entry').textContent=''}
+    else if(a.flat){g.className='gem';await revealSteps(a);vd.className='verdict wait';vd.textContent='PLAT';vs.textContent='Pas assez de mouvement (ADX faible). Change de paire.';st.className='status';st.textContent='Marché plat — ne pas trader.';$('entry').textContent=''}
     else{
+      st.className='status go';st.textContent='Analyse approfondie…';await revealSteps(a);
       const buy=a.dir>0;g.className='gem '+(buy?'buy':'sell');vd.className='verdict '+(buy?'buy':'sell');vd.textContent=buy?'▲ CALL':'▼ PUT';
       vs.textContent=a.str+(a.str==='FAIBLE'?' · ne pas entrer':'')+(S.otc?' · ⚠ réf. marché réel, l\'OTC peut différer':'');
       st.className='status '+(buy?'buy':'sell');st.textContent=(buy?'ACHAT (CALL)':'VENTE (PUT)')+' — '+a.str;
