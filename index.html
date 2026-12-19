@@ -92,6 +92,10 @@ main::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .verdict.big{animation:vbig .6s cubic-bezier(.2,1.5,.4,1)}@keyframes vbig{0%{transform:scale(.3);opacity:0;filter:blur(8px)}60%{transform:scale(1.22)}100%{transform:none;opacity:1;filter:none}}
 .entry{width:100%;max-width:420px;margin-top:10px;text-align:center;font-size:13px;font-weight:700;color:var(--dim)}
 .entry.ok{color:var(--up)}.entry.wait{color:var(--am)}
+.src{width:100%;max-width:420px;margin-top:12px;padding:11px 13px;border-radius:12px;background:rgba(18,21,29,.62);border:1px solid var(--ln);font-size:11px;line-height:1.7;color:var(--dim)}
+.src .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.src .dot.ok{background:var(--up);box-shadow:0 0 8px var(--up)}.src .dot.no{background:var(--dn);box-shadow:0 0 8px var(--dn)}.src .dot.w{background:var(--am);box-shadow:0 0 8px var(--am)}
+.src b{color:var(--tx)}
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;padding:8px 14px max(10px,env(safe-area-inset-bottom));background:rgba(10,12,18,.92);backdrop-filter:blur(12px);border-top:1px solid var(--ln)}
 .nav button{background:none;border:0;color:var(--dim);font-family:inherit;font-size:11px;font-weight:600;padding:8px 0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
 .nav button.main{color:var(--cy)}.nav button svg{width:22px;height:22px}
@@ -153,6 +157,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);back
     <div class="why" id="why"></div>
   </div>
   <div class="entry" id="entry"></div>
+  <div class="src" id="src"><span class="dot no"></span>Source des données : <b>aucune</b> — ajoute ta clé API (⚙).</div>
 
   <div class="warn" id="warn"></div>
 </main>
@@ -338,6 +343,13 @@ async function scan(){
     const {cs,cs5,fake}=await getCandles(S.sym);S.cs=cs;S.cs5=cs5;S.fake=fake;setChip();
     const a=analyse(cs,cs5);
     const now=Date.now(),cur=now-now%60000,sec=(now-cur)/1000,lag=Math.round((cur-(cs[cs.length-1].t+60000))/60000);
+    // panneau source vérifiable
+    const lastT=new Date(cs[cs.length-1].t).toISOString().slice(11,16);
+    const px5=a.px.toFixed(S.pair.includes('JPY')?3:5);
+    if(fake){$('src').innerHTML='<span class="dot no"></span>Source : <b>fictive</b> (aucune clé API) — aucun vrai signal.';}
+    else{const fresh=(lag<=0)?['ok','à jour']:(lag===1)?['w','retard 1 bougie (plan gratuit)']:['no','périmé / marché fermé'];
+      $('src').innerHTML='<span class="dot '+fresh[0]+'"></span>Source : <b>TwelveData</b> · vraie bougie <b>'+lastT+' UTC</b> · prix <b>'+px5+'</b> · '+fresh[1]
+        +(S.otc?'<br><span class="dot w"></span>Paire OTC : référence <b>marché réel</b> ('+S.sym+'). L\'OTC de Pocket Option peut différer — seul le bot Python lit le vrai OTC.':'');}
     $('conf').classList.add('show');$('conft').textContent=a.score+' / 100';$('confb').style.width=Math.min(100,a.score)+'%';
     $('confb').style.background=a.str==='FORT'?'var(--up)':a.str==='MOYEN'?'var(--am)':'var(--dim)';
     if(fake){g.className='gem';vd.className='verdict wait';vd.textContent='DÉMO';vs.textContent='Données fictives — ajoute ta clé API (⚙).';st.className='status err';st.textContent='Aucune clé : pas de vrai signal.';$('why').textContent='';$('entry').textContent=''}
