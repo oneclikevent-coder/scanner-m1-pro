@@ -79,6 +79,8 @@ body::after{background:radial-gradient(44% 44% at 72% 86%,rgba(30,180,120,.24),t
 #beam{position:absolute;top:0;bottom:0;width:70px;left:-70px;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(46,232,138,.4),rgba(46,232,138,.1) 60%,transparent);opacity:0;z-index:1}
 #beam::after{content:"";position:absolute;right:0;top:0;bottom:0;width:2px;background:var(--cy);box-shadow:0 0 12px var(--cy)}
 #beam.on{opacity:1;animation:sweep 1.15s linear infinite}
+.chartcard .dot{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--cy);box-shadow:0 0 0 0 rgba(60,224,255,.6);z-index:2;display:none;animation:pdot 1.4s ease-out infinite}
+@keyframes pdot{0%{box-shadow:0 0 0 0 rgba(60,224,255,.55)}100%{box-shadow:0 0 0 11px rgba(60,224,255,0)}}
 @keyframes sweep{0%{left:-70px}100%{left:100%}}
 @keyframes drift1{to{transform:translate(7%,9%) scale(1.12)}}
 @keyframes drift2{to{transform:translate(-8%,-6%) scale(1.16)}}
@@ -166,7 +168,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);back
   <div class="verdict wait" id="verdict">EN ATTENTE</div>
   <div class="vsub" id="vsub">Choisis une paire et une durée, puis « Analyser »</div>
 
-  <div class="chartcard"><div class="lbl">GRAPHIQUE M1 · BOUGIES RÉELLES</div><div class="pxl" id="pxl">—</div><canvas id="cv"></canvas><div id="beam"></div></div>
+  <div class="chartcard"><div class="lbl">GRAPHIQUE M1 · BOUGIES RÉELLES</div><div class="pxl" id="pxl">—</div><canvas id="cv"></canvas><div class="dot" id="pxdot"></div><div id="beam"></div></div>
 
   <div class="status" id="status">Prêt. Appuie sur Analyser (en bas).</div>
   <div id="progwrap"><b id="prog"></b></div>
@@ -333,14 +335,28 @@ function rate(list){const d=list.filter(t=>t.res==='win'||t.res==='loss'),w=d.fi
 function renderStats(){$('s-all').textContent=rate(S.tradeLog);['FORT','MOYEN','FAIBLE'].forEach(k=>$('s-'+k).textContent=rate(S.tradeLog.filter(t=>t.str===k)))}
 function drawChart(cs){const cv=$('cv');if(!cv||!cs||cs.length<2)return;const wrap=cv.parentElement,dpr=window.devicePixelRatio||1,W=wrap.clientWidth||340,H=wrap.clientHeight||134;
   cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
-  const N=44,s=cs.slice(-N);let hi=Math.max(...s.map(x=>x.h)),lo=Math.min(...s.map(x=>x.l));const pad=(hi-lo)*.14||1e-6;hi+=pad;lo-=pad;
-  const top=20,bot=8,y=p=>top+(H-top-bot)-(p-lo)/(hi-lo)*(H-top-bot),cw=W/N;
-  const cl=cs.map(x=>x.c),e=emaS(cl,20).slice(-N);
-  s.forEach((c,i)=>{const x=i*cw+cw/2,up=c.c>=c.o,col=up?'#2dffa0':'#ff4d6a';g.strokeStyle=col;g.fillStyle=col;
+  const dig=S.pair.includes('JPY')?3:5,GUT=52,PW=W-GUT,N=40,s=cs.slice(-N);
+  let hi=Math.max(...s.map(x=>x.h)),lo=Math.min(...s.map(x=>x.l));const pad=(hi-lo)*.14||1e-6;hi+=pad;lo-=pad;
+  const top=20,bot=8,y=p=>top+(H-top-bot)-(p-lo)/(hi-lo)*(H-top-bot),cw=PW/N;
+  const cl=cs.map(x=>x.c),last=cl[cl.length-1],e=emaS(cl,20).slice(-N);
+  // grille + axe des prix (droite)
+  g.font='9px ui-monospace,monospace';g.textBaseline='middle';
+  for(let k=0;k<=4;k++){const p=lo+(hi-lo)*k/4,yy=y(p);
+    g.strokeStyle='rgba(255,255,255,.05)';g.lineWidth=1;g.beginPath();g.moveTo(0,yy);g.lineTo(PW,yy);g.stroke();
+    g.fillStyle='rgba(150,170,160,.75)';g.textAlign='left';g.fillText(p.toFixed(dig),PW+6,yy)}
+  // bougies
+  s.forEach((c,i)=>{const x=i*cw+cw/2,up=c.c>=c.o,col=up?'#2dffa0':'#ff4d6a';g.strokeStyle=col;g.fillStyle=col;g.lineWidth=1;
     g.beginPath();g.moveTo(x,y(c.h));g.lineTo(x,y(c.l));g.stroke();
     const a=y(Math.max(c.o,c.c)),hgt=Math.max(1,Math.abs(y(c.o)-y(c.c)));g.fillRect(x-cw*.32,a,cw*.64,hgt)});
-  g.strokeStyle='rgba(46,232,138,.85)';g.lineWidth=1.3;g.beginPath();e.forEach((v,i)=>{const x=i*cw+cw/2;i?g.lineTo(x,y(v)):g.moveTo(x,y(v))});g.stroke();
-  $('pxl').textContent=cl[cl.length-1].toFixed(S.pair.includes('JPY')?3:5);}
+  // EMA20
+  g.strokeStyle='rgba(255,196,0,.9)';g.lineWidth=1.3;g.beginPath();e.forEach((v,i)=>{const x=i*cw+cw/2;i?g.lineTo(x,y(v)):g.moveTo(x,y(v))});g.stroke();
+  // ligne du dernier prix (pointillés) + étiquette
+  const yl=y(last);g.setLineDash([4,4]);g.strokeStyle='rgba(60,224,255,.8)';g.lineWidth=1;g.beginPath();g.moveTo(0,yl);g.lineTo(PW,yl);g.stroke();g.setLineDash([]);
+  g.fillStyle='#3ce0ff';const lt=last.toFixed(dig),tw=g.measureText(lt).width+10;g.fillRect(PW+2,yl-8,Math.min(tw,GUT-2),16);
+  g.fillStyle='#04120f';g.textAlign='left';g.font='bold 9px ui-monospace,monospace';g.fillText(lt,PW+6,yl);
+  // pastille pulsante au dernier prix
+  const dot=$('pxdot');if(dot){dot.style.left=(PW-2)+'px';dot.style.top=yl+'px';dot.style.display='block'}
+  $('pxl').textContent=last.toFixed(dig);}
 function setCard(id,txt,cls,ar){const v=$('c-'+id);v.textContent=txt;v.className='v '+cls;const a=$('a-'+id);a.className='ar '+cls;a.textContent=ar}
 function fillPanel(a){
   $('conft').textContent=a.flat?'PLAT':a.str+' · '+a.score;
