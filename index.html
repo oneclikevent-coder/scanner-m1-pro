@@ -337,7 +337,8 @@ function drawChart(cs){const cv=$('cv');if(!cv||!cs||cs.length<2)return;const wr
   cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
   const dig=S.pair.includes('JPY')?3:5,GUT=52,PW=W-GUT,N=40,s=cs.slice(-N);
   let hi=Math.max(...s.map(x=>x.h)),lo=Math.min(...s.map(x=>x.l));const pad=(hi-lo)*.14||1e-6;hi+=pad;lo-=pad;
-  const top=20,bot=8,y=p=>top+(H-top-bot)-(p-lo)/(hi-lo)*(H-top-bot),cw=PW/N;
+  const top=20,bot=16,y=p=>top+(H-top-bot)-(p-lo)/(hi-lo)*(H-top-bot),cw=PW/N;
+  const hhmm=ms=>{const d=new Date(ms);return String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')};
   const cl=cs.map(x=>x.c),last=cl[cl.length-1],e=emaS(cl,20).slice(-N);
   // grille + axe des prix (droite)
   g.font='9px ui-monospace,monospace';g.textBaseline='middle';
@@ -354,6 +355,12 @@ function drawChart(cs){const cv=$('cv');if(!cv||!cs||cs.length<2)return;const wr
   const yl=y(last);g.setLineDash([4,4]);g.strokeStyle='rgba(60,224,255,.8)';g.lineWidth=1;g.beginPath();g.moveTo(0,yl);g.lineTo(PW,yl);g.stroke();g.setLineDash([]);
   g.fillStyle='#3ce0ff';const lt=last.toFixed(dig),tw=g.measureText(lt).width+10;g.fillRect(PW+2,yl-8,Math.min(tw,GUT-2),16);
   g.fillStyle='#04120f';g.textAlign='left';g.font='bold 9px ui-monospace,monospace';g.fillText(lt,PW+6,yl);
+  // axe du temps (bas) + traits verticaux
+  g.textBaseline='alphabetic';g.font='9px ui-monospace,monospace';g.fillStyle='rgba(150,170,160,.75)';
+  for(let i=0;i<N;i+=10){const x=i*cw+cw/2;
+    g.strokeStyle='rgba(255,255,255,.04)';g.lineWidth=1;g.beginPath();g.moveTo(x,top);g.lineTo(x,H-bot);g.stroke();
+    g.textAlign=i===0?'left':'center';g.fillText(hhmm(s[i].t),i===0?2:x,H-4)}
+  g.textAlign='right';g.fillText(hhmm(s[N-1].t),PW-2,H-4);
   // pastille pulsante au dernier prix
   const dot=$('pxdot');if(dot){dot.style.left=(PW-2)+'px';dot.style.top=yl+'px';dot.style.display='block'}
   $('pxl').textContent=last.toFixed(dig);}
