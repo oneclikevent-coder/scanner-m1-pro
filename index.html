@@ -126,6 +126,8 @@ main::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .m1cd{font-family:var(--mono);font-size:11px;letter-spacing:.5px;color:var(--cy);text-align:center;margin-top:7px;min-height:14px}
 .rel{font-family:var(--mono);font-size:11px;min-height:15px;margin-top:5px;text-align:center;padding:0 10px;line-height:1.4}
 .rel .rl-ok{color:var(--up)}.rel .rl-no{color:var(--dn)}.rel .rl-un{color:var(--dim)}
+.poind{width:100%;max-width:420px;margin-top:10px;padding:11px 13px;border-radius:12px;background:rgba(18,21,29,.62);border:1px solid var(--ln);font-family:var(--mono);font-size:12px;line-height:1.8;color:var(--dim)}
+.poind b{color:#cfe}.poind .hd{color:var(--cy);font-size:11px;letter-spacing:.5px}
 .scanbtn[disabled]{opacity:.5;box-shadow:none}
 .src{width:100%;max-width:420px;margin-top:12px;padding:11px 13px;border-radius:12px;background:rgba(18,21,29,.62);border:1px solid var(--ln);font-size:11px;line-height:1.7;color:var(--dim)}
 .src .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
@@ -204,6 +206,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);back
     <div class="c"><div><div class="k">Figure</div><div class="v" id="c-pat">—</div></div><div class="ar n" id="a-pat">◇</div></div>
     <div class="c"><div><div class="k">Qualité</div><div class="v" id="c-qual">—</div></div><div class="ar n" id="a-qual">◉</div></div>
   </div>
+  <div class="poind" id="poind"></div>
   <div class="entry" id="entry"></div>
   <div class="src" id="src"><span class="dot no"></span>Source des données : <b>aucune</b> — ajoute ta clé API (⚙).</div>
 
@@ -306,6 +309,10 @@ async function getCandles(pair){
 function emaS(a,n){const k=2/(n+1),o=[a[0]];for(let i=1;i<a.length;i++)o.push(a[i]*k+o[i-1]*(1-k));return o}
 function rsi(c,n){let g=0,l=0;for(let i=1;i<=n;i++){const d=c[i]-c[i-1];d>0?g+=d:l-=d}g/=n;l/=n;for(let i=n+1;i<c.length;i++){const d=c[i]-c[i-1];g=(g*(n-1)+(d>0?d:0))/n;l=(l*(n-1)+(d<0?-d:0))/n}return l===0?100:100-100/(1+g/l)}
 function stoch(cs,n){const s=cs.slice(-n),hi=Math.max(...s.map(x=>x.h)),lo=Math.min(...s.map(x=>x.l));return hi===lo?50:(cs[cs.length-1].c-lo)/(hi-lo)*100}
+function stochKD(cs,kp,ks,dp){kp=kp||5;ks=ks||3;dp=dp||3;const raw=[];
+  for(let i=kp-1;i<cs.length;i++){const s=cs.slice(i-kp+1,i+1),hi=Math.max(...s.map(x=>x.h)),lo=Math.min(...s.map(x=>x.l));raw.push(hi===lo?50:(cs[i].c-lo)/(hi-lo)*100)}
+  const sma=(a,p)=>{const o=[];for(let i=p-1;i<a.length;i++){let s=0;for(let j=i-p+1;j<=i;j++)s+=a[j];o.push(s/p)}return o};
+  const k=sma(raw,ks),d=sma(k,dp);return{k:k.length?k[k.length-1]:50,d:d.length?d[d.length-1]:50}}
 function bb(cs,n){const s=cs.slice(-n).map(x=>x.c),m=s.reduce((a,b)=>a+b,0)/n,sd=Math.sqrt(s.reduce((a,b)=>a+(b-m)**2,0)/n);return{u:m+2*sd,l:m-2*sd,m}}
 function atr(cs,n){let t=0;for(let i=cs.length-n;i<cs.length;i++){const c=cs[i],p=cs[i-1];t+=Math.max(c.h-c.l,Math.abs(c.h-p.c),Math.abs(c.l-p.c))}return t/n}
 function macd(cl){const f=emaS(cl,12),s=emaS(cl,26),line=cl.map((_,i)=>f[i]-s[i]),sig=emaS(line.slice(-18),9);return line[line.length-1]-sig[sig.length-1]}
@@ -418,6 +425,9 @@ function fillPanel(a){
   setCard('pat',a.pat||'Aucune',a.pat?'am':'n','◇');
   const q=a.flat?['Basse','dn']:a.str==='FORT'?['Haute','up']:a.str==='MOYEN'?['Moyenne','am']:['Basse','dn'];
   setCard('qual',q[0],q[1],'◉');
+  if(S.cs&&S.cs.length>20){const cl=S.cs.map(x=>x.c),R=Math.round(rsi(cl,14)),sk=stochKD(S.cs,5,3,3),K=Math.round(sk.k),D=Math.round(sk.d);
+    const rt=R>70?'suracheté':R<30?'survendu':'neutre',st=K>80?'haut':K<20?'bas':'milieu';
+    $('poind').innerHTML='<div class="hd">📊 INDICATEURS · comme ta plateforme PO</div>RSI 14 : <b>'+R+'</b> ('+rt+')<br>Stochastic 5,3,3 : %K <b>'+K+'</b> / %D <b>'+D+'</b> ('+st+')'+(S.otc?'<br><span style="color:var(--am)">⚠ calculé sur le marché réel — l\'OTC de PO peut différer</span>':'<br><span style="color:#6a7">Compare ces chiffres à ceux sous ton graphe PO.</span>');}
   $('cards').classList.add('show');$('conf').classList.add('show');
 }
 function renderLog(){const l=$('log');if(!S.tradeLog.length){l.innerHTML='<div class="hint">Aucun signal enregistré.</div>';return}
@@ -491,7 +501,7 @@ async function revealSteps(a){const box=$('steps');box.innerHTML='';box.classLis
 async function scan(){
   if(S.busy)return;S.busy=true;const st=$('status'),ns=$('navscan'),sb=$('scanbtn');ns.style.opacity=.5;if(sb){sb.disabled=true;sb.textContent='⚙ ANALYSE…'}
   const g=$('gem'),vd=$('verdict'),vs=$('vsub');g.className='gem run';$('steps').classList.remove('show');$('steps').innerHTML='';
-  vd.className='verdict wait';vd.textContent='ANALYSE…';vs.textContent='Analyse approfondie en cours';$('beam').classList.add('on');stopDur();S.entry=null;$('rel').innerHTML='';
+  vd.className='verdict wait';vd.textContent='ANALYSE…';vs.textContent='Analyse approfondie en cours';$('beam').classList.add('on');stopDur();S.entry=null;$('rel').innerHTML='';$('poind').innerHTML='';
   try{
     for(let i=0;i<3;i++){st.className='status go';st.textContent=STEP_MSG[i];tick(440);await sleep(460)}
     const {cs,cs5,fake}=await getCandles(S.sym);S.cs=cs;S.cs5=cs5;S.fake=fake;setChip();
