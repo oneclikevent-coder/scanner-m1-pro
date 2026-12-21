@@ -101,8 +101,9 @@ main::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .gem::before{content:"";position:absolute;inset:14px;border-radius:50%;background:conic-gradient(from 0deg,transparent,rgba(227,192,106,.25),transparent 60%);opacity:0;transition:.3s}
 .gem.run::before{opacity:1;animation:spin 1.6s linear infinite}
 .verdict{font-size:42px;letter-spacing:7px;transition:.2s}
-.verdict.buy{color:#5fffbe;text-shadow:0 0 20px rgba(45,255,160,.95),0 0 46px rgba(45,255,160,.55),0 0 80px rgba(45,255,160,.3);animation:vglow 1.2s ease-in-out infinite alternate}
-.verdict.sell{color:#ff7a92;text-shadow:0 0 20px rgba(255,77,106,.95),0 0 46px rgba(255,77,106,.55),0 0 80px rgba(255,77,106,.3);animation:vglow 1.2s ease-in-out infinite alternate}
+.verdict.buy{color:#5fffbe;text-shadow:0 0 18px rgba(45,255,160,.95),0 0 40px rgba(45,255,160,.5),0 0 60px rgba(231,200,121,.6),0 0 100px rgba(231,200,121,.35);animation:vglow 1.2s ease-in-out infinite alternate}
+.verdict.sell{color:#ff7a92;text-shadow:0 0 18px rgba(255,77,106,.95),0 0 40px rgba(255,77,106,.5),0 0 60px rgba(231,200,121,.6),0 0 100px rgba(231,200,121,.35);animation:vglow 1.2s ease-in-out infinite alternate}
+.verdict.buy,.verdict.sell{height:auto;padding:6px 24px;border-radius:40px;border:1.5px solid rgba(231,200,121,.55);box-shadow:0 0 22px rgba(231,200,121,.35),inset 0 0 18px rgba(231,200,121,.12);background:radial-gradient(60% 120% at 50% 50%,rgba(231,200,121,.08),transparent 70%)}
 @keyframes vglow{to{filter:brightness(1.35) saturate(1.2)}}
 .status.buy{box-shadow:0 0 26px rgba(45,255,160,.28)}.status.sell{box-shadow:0 0 26px rgba(255,77,106,.28)}.status.go{box-shadow:0 0 22px rgba(227,192,106,.25)}
 .nav{box-shadow:0 -1px 24px rgba(227,192,106,.1)}
