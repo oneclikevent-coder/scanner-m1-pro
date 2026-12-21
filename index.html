@@ -185,6 +185,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);back
   <div class="grid" id="durs"></div>
 
   <button class="scanbtn" id="scanbtn" onclick="scan()">⚡ SCAN MANUEL</button>
+  <button class="scanbtn" id="allbtn" onclick="scanAll()" style="margin-top:10px;font-size:13px;letter-spacing:2px;padding:13px">🔎 TOUTES LES PAIRES</button>
 
   <div class="steps" id="steps"></div>
   <div class="conf" id="conf">
@@ -246,6 +247,12 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);back
 <div class="sheet" id="s-signals" onclick="if(event.target===this)closeS()"><div class="panel">
   <div class="ph"><b>Derniers signaux</b><div class="rnd" onclick="closeS()">✕</div></div>
   <div id="feed"></div>
+</div></div>
+
+<div class="sheet" id="s-multi" onclick="if(event.target===this)closeS()"><div class="panel">
+  <div class="ph"><b>Toutes les paires · meilleure config</b><div class="rnd" onclick="closeS()">✕</div></div>
+  <p class="hint" style="margin-top:0">Classement du moment sur les paires réelles. Rappel : ce n'est pas une garantie de gain — le backtest reste l'arbitre.</p>
+  <div id="multiout"><div class="hint">Appuie sur « 🔎 Toutes les paires ».</div></div>
 </div></div>
 
 <script>
@@ -401,6 +408,30 @@ function renderLog(){const l=$('log');if(!S.tradeLog.length){l.innerHTML='<div c
 function cycle(id){const t=S.tradeLog.find(x=>x.id===id);if(!t)return;const o=[null,'win','loss','tie'];t.res=o[(o.indexOf(t.res||null)+1)%4];saveLog();renderLog();renderStats()}
 function renderFeed(){const f=$('feed'),a=S.tradeLog.slice(0,20);f.innerHTML=a.length?a.map(t=>'<div class="li"><span class="d '+(t.dir>0?'buy':'sell')+'">'+(t.dir>0?'CALL':'PUT')+'</span><span class="p">'+esc(t.pair)+' · '+t.str+' · '+(t.score||0)+'/100</span><span class="p" style="flex:none">'+new Date(t.t0).toTimeString().slice(0,5)+'</span></div>').join(''):'<div class="hint">Aucun signal.</div>'}
 function clearLog(){S.tradeLog=[];saveLog();renderLog();renderStats();renderFeed()}
+async function scanAll(){
+  const b=$('allbtn');if(S.busy)return;
+  if(!S.key){openS('multi');$('multiout').innerHTML='<div class="hint">Ajoute ta clé API (⚙) pour scanner les paires.</div>';return}
+  S.busy=true;b.disabled=true;const ob=b.textContent;b.textContent='⚙ SCAN…';
+  openS('multi');const out=$('multiout');out.innerHTML='<div class="hint">Scan en cours… (~10 s, limite gratuite 8/min — ne relance pas tde suite).</div>';
+  const reals=[],seen={};PAIRS.forEach(p=>{if(!p[3]&&!seen[p[2]]){seen[p[2]]=1;reals.push(p)}});
+  const res=[];
+  const rankVal=a=>{if(!a)return -1;if(a.flat)return 0;const w={FORT:3,MOYEN:2,FAIBLE:1}[a.str]||0;return w*1000+(a.score||0)};
+  const render=()=>{const sorted=[...res].sort((x,y)=>rankVal(y.a)-rankVal(x.a));
+    out.innerHTML=sorted.map((r,idx)=>{
+      if(r.err)return '<div class="li"><span class="p">'+r.fl+' '+esc(r.nm)+'</span><span class="rs">'+r.err+'</span></div>';
+      const a=r.a,dir=a.flat?'·':a.dir>0?'CALL':'PUT',cls=a.flat?'':a.dir>0?'buy':'sell',tag=a.flat?'PLAT':a.str,star=(idx===0&&!a.flat&&a.str!=='FAIBLE')?'⭐ ':'';
+      return '<div class="li" onclick="goPair(\''+esc(r.nm)+'\')"><span class="d '+cls+'">'+dir+'</span><span class="p">'+star+r.fl+' '+esc(r.nm)+' · '+tag+' · '+(a.score||0)+'/100</span><span class="p" style="flex:none">›</span></div>';
+    }).join('')};
+  for(let i=0;i<reals.length;i++){const p=reals[i];b.textContent='⚙ '+(i+1)+'/'+reals.length+'…';
+    try{let cs=await tdFetch(p[2],'1min',120);const now=Date.now();cs=cs.filter(c=>c.t+60000<=now+1500);
+      if(cs.length<60)res.push({nm:p[0],fl:p[1],err:'données'});
+      else res.push({nm:p[0],fl:p[1],a:analyse(cs,(S.cache5[p[2]]||{}).cs||[])});
+    }catch(e){res.push({nm:p[0],fl:p[1],err:/credit/i.test(e.message)?'limite':'err'})}
+    render();if(i<reals.length-1)await sleep(1200);
+  }
+  S.busy=false;b.disabled=false;b.textContent=ob;
+}
+function goPair(nm){const i=PAIRS.findIndex(p=>p[0]===nm);if(i<0)return;closeS();pickPair(i)}
 function resolve(pair,cs){let ch=false;S.tradeLog.forEach(t=>{if(t.res||t.pair!==pair)return;const c=cs.find(x=>x.t===t.t0);if(c){t.res=c.c===c.o?'tie':((c.c>c.o)===(t.dir>0)?'win':'loss');ch=true}});if(ch){saveLog();renderLog();renderStats()}}
 
 /* clé */
