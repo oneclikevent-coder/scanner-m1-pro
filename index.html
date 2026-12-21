@@ -368,6 +368,13 @@ function drawChart(cs){const cv=$('cv');if(!cv||!cs||cs.length<2)return;const wr
   g.textAlign='right';g.fillText(hhmm(s[N-1].t),PW-2,H-4);
   // pastille pulsante au dernier prix
   const dot=$('pxdot');if(dot){dot.style.left=(PW-2)+'px';dot.style.top=yl+'px';dot.style.display='block'}
+  // flèche d'entrée sur la dernière bougie
+  if(S.entry&&S.entry.dir){const lc=s[N-1],lx=(N-1)*cw+cw/2,buy=S.entry.dir>0,col=buy?'#2dffa0':'#ff4d6a';
+    const tip=buy?y(lc.l)+7:y(lc.h)-7,base=buy?tip+11:tip-11,w=5;
+    g.fillStyle=col;g.strokeStyle=col;g.shadowColor=col;g.shadowBlur=9;
+    g.beginPath();g.moveTo(lx,tip);g.lineTo(lx-w,base);g.lineTo(lx+w,base);g.closePath();g.fill();
+    g.shadowBlur=0;g.font='bold 8px ui-monospace,monospace';g.textAlign='center';
+    g.fillText(buy?'CALL':'PUT',lx,buy?base+9:base-4)}
   $('pxl').textContent=last.toFixed(dig);}
 function fmtDur(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function stopDur(){clearInterval(S.durIv);$('durbar').classList.remove('on');$('durtxt').classList.remove('on')}
@@ -430,7 +437,7 @@ async function revealSteps(a){const box=$('steps');box.innerHTML='';box.classLis
 async function scan(){
   if(S.busy)return;S.busy=true;const st=$('status'),ns=$('navscan'),sb=$('scanbtn');ns.style.opacity=.5;if(sb){sb.disabled=true;sb.textContent='⚙ ANALYSE…'}
   const g=$('gem'),vd=$('verdict'),vs=$('vsub');g.className='gem run';$('steps').classList.remove('show');$('steps').innerHTML='';
-  vd.className='verdict wait';vd.textContent='ANALYSE…';vs.textContent='Analyse approfondie en cours';$('beam').classList.add('on');stopDur();
+  vd.className='verdict wait';vd.textContent='ANALYSE…';vs.textContent='Analyse approfondie en cours';$('beam').classList.add('on');stopDur();S.entry=null;
   try{
     for(let i=0;i<3;i++){st.className='status go';st.textContent=STEP_MSG[i];tick(440);await sleep(460)}
     const {cs,cs5,fake}=await getCandles(S.sym);S.cs=cs;S.cs5=cs5;S.fake=fake;setChip();
@@ -453,6 +460,7 @@ async function scan(){
       const buy=a.dir>0;g.className='gem '+(buy?'buy':'sell')+' flash';setTimeout(()=>g.classList.remove('flash'),950);
       vd.className='verdict big '+(buy?'buy':'sell');vd.textContent=buy?'▲ CALL':'▼ PUT';setTimeout(()=>vd.classList.remove('big'),650);
       if(a.str!=='FAIBLE')startDur(S.dur);
+      S.entry={dir:a.dir};if(!fake)drawChart(cs);
       const e=$('edge');e.className=buy?'buy':'sell';void e.offsetWidth;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1000);
       try{navigator.vibrate&&navigator.vibrate(buy?[50,40,50,40,180]:[260,70,140])}catch(_){}
       vs.textContent=a.str+(a.str==='FAIBLE'?' · ne pas entrer':'')+(S.otc?' · ⚠ réf. marché réel, l\'OTC peut différer':'');
