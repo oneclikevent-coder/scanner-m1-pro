@@ -81,6 +81,11 @@ body::after{background:radial-gradient(44% 44% at 72% 86%,rgba(30,180,120,.24),t
 #beam.on{opacity:1;animation:sweep 1.15s linear infinite}
 .chartcard .dot{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--cy);box-shadow:0 0 0 0 rgba(60,224,255,.6);z-index:2;display:none;animation:pdot 1.4s ease-out infinite}
 @keyframes pdot{0%{box-shadow:0 0 0 0 rgba(60,224,255,.55)}100%{box-shadow:0 0 0 11px rgba(60,224,255,0)}}
+.chartcard #durbar{position:absolute;top:0;left:0;right:0;height:3px;background:rgba(255,255,255,.06);z-index:3;opacity:0;transition:opacity .25s}
+.chartcard #durbar.on{opacity:1}
+.chartcard #durbar i{display:block;height:100%;width:100%;transform-origin:left;background:linear-gradient(90deg,#2dffa0,#3ce0ff);box-shadow:0 0 8px rgba(60,224,255,.6)}
+.chartcard #durtxt{position:absolute;top:5px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:10px;letter-spacing:.5px;color:var(--cy);z-index:3;opacity:0;transition:opacity .25s}
+.chartcard #durtxt.on{opacity:1}
 @keyframes sweep{0%{left:-70px}100%{left:100%}}
 @keyframes drift1{to{transform:translate(7%,9%) scale(1.12)}}
 @keyframes drift2{to{transform:translate(-8%,-6%) scale(1.16)}}
@@ -168,7 +173,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);back
   <div class="verdict wait" id="verdict">EN ATTENTE</div>
   <div class="vsub" id="vsub">Choisis une paire et une durée, puis « Analyser »</div>
 
-  <div class="chartcard"><div class="lbl">GRAPHIQUE M1 · BOUGIES RÉELLES</div><div class="pxl" id="pxl">—</div><canvas id="cv"></canvas><div class="dot" id="pxdot"></div><div id="beam"></div></div>
+  <div class="chartcard"><div class="lbl">GRAPHIQUE M1 · BOUGIES RÉELLES</div><div class="pxl" id="pxl">—</div><canvas id="cv"></canvas><div class="dot" id="pxdot"></div><div id="durbar"><i></i></div><div id="durtxt"></div><div id="beam"></div></div>
 
   <div class="status" id="status">Prêt. Appuie sur Analyser (en bas).</div>
   <div id="progwrap"><b id="prog"></b></div>
@@ -364,6 +369,13 @@ function drawChart(cs){const cv=$('cv');if(!cv||!cs||cs.length<2)return;const wr
   // pastille pulsante au dernier prix
   const dot=$('pxdot');if(dot){dot.style.left=(PW-2)+'px';dot.style.top=yl+'px';dot.style.display='block'}
   $('pxl').textContent=last.toFixed(dig);}
+function fmtDur(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function stopDur(){clearInterval(S.durIv);$('durbar').classList.remove('on');$('durtxt').classList.remove('on')}
+function startDur(sec){const b=$('durbar'),f=b.querySelector('i'),t=$('durtxt');clearInterval(S.durIv);
+  b.classList.add('on');t.classList.add('on');
+  f.style.transition='none';f.style.transform='scaleX(1)';void f.offsetWidth;f.style.transition='transform '+sec+'s linear';f.style.transform='scaleX(0)';
+  let rem=sec;t.textContent='⏱ '+fmtDur(rem);
+  S.durIv=setInterval(()=>{rem--;if(rem<=0){clearInterval(S.durIv);t.textContent='⏱ 0:00';setTimeout(stopDur,700);return}t.textContent='⏱ '+fmtDur(rem)},1000)}
 function setCard(id,txt,cls,ar){const v=$('c-'+id);v.textContent=txt;v.className='v '+cls;const a=$('a-'+id);a.className='ar '+cls;a.textContent=ar}
 function fillPanel(a){
   $('conft').textContent=a.flat?'PLAT':a.str+' · '+a.score;
@@ -418,7 +430,7 @@ async function revealSteps(a){const box=$('steps');box.innerHTML='';box.classLis
 async function scan(){
   if(S.busy)return;S.busy=true;const st=$('status'),ns=$('navscan'),sb=$('scanbtn');ns.style.opacity=.5;if(sb){sb.disabled=true;sb.textContent='⚙ ANALYSE…'}
   const g=$('gem'),vd=$('verdict'),vs=$('vsub');g.className='gem run';$('steps').classList.remove('show');$('steps').innerHTML='';
-  vd.className='verdict wait';vd.textContent='ANALYSE…';vs.textContent='Analyse approfondie en cours';$('beam').classList.add('on');
+  vd.className='verdict wait';vd.textContent='ANALYSE…';vs.textContent='Analyse approfondie en cours';$('beam').classList.add('on');stopDur();
   try{
     for(let i=0;i<3;i++){st.className='status go';st.textContent=STEP_MSG[i];tick(440);await sleep(460)}
     const {cs,cs5,fake}=await getCandles(S.sym);S.cs=cs;S.cs5=cs5;S.fake=fake;setChip();
@@ -440,6 +452,7 @@ async function scan(){
       st.textContent='Décision finale…';await sleep(700);$('progwrap').style.display='none';
       const buy=a.dir>0;g.className='gem '+(buy?'buy':'sell')+' flash';setTimeout(()=>g.classList.remove('flash'),950);
       vd.className='verdict big '+(buy?'buy':'sell');vd.textContent=buy?'▲ CALL':'▼ PUT';setTimeout(()=>vd.classList.remove('big'),650);
+      if(a.str!=='FAIBLE')startDur(S.dur);
       const e=$('edge');e.className=buy?'buy':'sell';void e.offsetWidth;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1000);
       try{navigator.vibrate&&navigator.vibrate(buy?[50,40,50,40,180]:[260,70,140])}catch(_){}
       vs.textContent=a.str+(a.str==='FAIBLE'?' · ne pas entrer':'')+(S.otc?' · ⚠ réf. marché réel, l\'OTC peut différer':'');
