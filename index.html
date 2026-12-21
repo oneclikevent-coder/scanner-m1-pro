@@ -420,11 +420,17 @@ function startDur(sec){const b=$('durbar'),f=b.querySelector('i'),t=$('durtxt');
 function setCard(id,txt,cls,ar){const v=$('c-'+id);v.textContent=txt;v.className='v '+cls;const a=$('a-'+id);a.className='ar '+cls;a.textContent=ar}
 function wilsonLB(w,n,z){if(!n)return 0;const p=w/n,d=1+z*z/n,c=p+z*z/(2*n),m=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n));return Math.max(0,(c-m)/d);}
 function relInfo(pair,str){const bt=S.bt[pair];if(!bt||!bt[str])return{s:'un',n:0};const w=bt[str][0],n=bt[str][0]+bt[str][1];if(n<30)return{s:'un',n};
-  const rate=Math.round(w/n*100),lb=Math.round(wilsonLB(w,n,1.64)*100),be=10000/(100+S.payout);return{s:lb>=be?'ok':'no',rate,lb,n};}
-function relText(a){const be=10000/(100+S.payout),ri=relInfo(S.pair,a.str);
+  const rate=Math.round(w/n*100),lb=Math.round(wilsonLB(w,n,1.64)*100),be=10000/(100+S.payout),baseOk=lb>=be;
+  let r1=null,r2=null,stable=null;
+  if(bt.H1&&bt.H2&&bt.H1[str]&&bt.H2[str]){const n1=bt.H1[str][0]+bt.H1[str][1],n2=bt.H2[str][0]+bt.H2[str][1];
+    if(n1>=12&&n2>=12){r1=Math.round(bt.H1[str][0]/n1*100);r2=Math.round(bt.H2[str][0]/n2*100);stable=(r1>=be&&r2>=be)}}
+  let s;if(!baseOk)s='no';else if(stable===false)s='unstable';else s='ok';
+  return{s,rate,lb,n,r1,r2,be:Math.round(be)};}
+function relText(a){const ri=relInfo(S.pair,a.str);
   if(ri.s==='un')return '<span class="rl-un">ⓘ Fiabilité inconnue — lance le backtest (☰) pour '+esc(S.pair)+(ri.n?' (seulement '+ri.n+' cas)':'')+'.</span>';
-  const ok=ri.s==='ok';
-  return '<span class="'+(ok?'rl-ok':'rl-no')+'">'+(ok?'✅ FIABLE':'⚠️ PEU FIABLE')+' · '+ri.rate+'% (borne basse '+ri.lb+'% / '+ri.n+' cas) · seuil '+be.toFixed(0)+'%</span>';}
+  if(ri.s==='unstable')return '<span class="rl-no">⚠️ INSTABLE · '+ri.rate+'% global mais tient sur 1 seule période ('+ri.r1+'% / '+ri.r2+'%). Pas fiable.</span>';
+  const ok=ri.s==='ok',stxt=ri.r1!=null?' · stable '+ri.r1+'%/'+ri.r2+'%':'';
+  return '<span class="'+(ok?'rl-ok':'rl-no')+'">'+(ok?'✅ FIABLE':'⚠️ PEU FIABLE')+' · '+ri.rate+'% (borne '+ri.lb+'% / '+ri.n+' cas)'+(ok?stxt:'')+' · seuil '+ri.be+'%</span>';}
 function fillPanel(a){
   $('conft').textContent=a.flat?'PLAT':a.str+' · '+a.score;
   const seg=a.flat?0:a.str==='FORT'?3:a.str==='MOYEN'?2:1;
@@ -456,7 +462,7 @@ async function scanAll(){
     out.innerHTML=sorted.map((r,idx)=>{
       if(r.err)return '<div class="li"><span class="p">'+r.fl+' '+esc(r.nm)+'</span><span class="rs">'+r.err+'</span></div>';
       const a=r.a,dir=a.flat?'·':a.dir>0?'CALL':'PUT',cls=a.flat?'':a.dir>0?'buy':'sell',tag=a.flat?'PLAT':a.str,star=(idx===0&&!a.flat&&a.str!=='FAIBLE')?'⭐ ':'';
-      const ri=a.flat?{s:''}:relInfo(r.nm,a.str),badge=ri.s==='ok'?'✅':ri.s==='no'?'⚠️':ri.s==='un'?'ⓘ':'';
+      const ri=a.flat?{s:''}:relInfo(r.nm,a.str),badge=ri.s==='ok'?'✅':ri.s==='unstable'?'🌀':ri.s==='no'?'⚠️':ri.s==='un'?'ⓘ':'';
       return '<div class="li" onclick="goPair(\''+esc(r.nm)+'\')"><span class="d '+cls+'">'+dir+'</span><span class="p">'+star+r.fl+' '+esc(r.nm)+' · '+tag+' · '+(a.score||0)+'/100'+(ri.rate!=null?' · '+ri.rate+'%':'')+'</span><span class="p" style="flex:none;font-size:14px">'+badge+' ›</span></div>';
     }).join('')};
   for(let i=0;i<reals.length;i++){const p=reals[i];b.textContent='⚙ '+(i+1)+'/'+reals.length+'…';
@@ -579,7 +585,9 @@ async function backtest(){
       const a=analyse(w1,m5.slice(Math.max(0,j-80),j+1));if(a.flat||!B[a.str])continue;const nx=m1[i+1];if(nx.c===nx.o)continue;const win=(nx.c>nx.o)===(a.dir>0);win?B[a.str][0]++:B[a.str][1]++;seq.push({w:win,s:a.str})}
     const pct=b=>{const n=b[0]+b[1];return n?Math.round(b[0]/n*100):null},cell=(id,b)=>{const p=pct(b),n=b[0]+b[1],el=$('bt-'+id);el.textContent=p===null?'—':p+'%';el.style.color=p===null?'var(--dim)':p>=52?'var(--up)':'var(--dn)';el.nextElementSibling.textContent=(id==='all'?'TOTAL':id)+(n?' ·'+n:'')};
     const tot=[B.FORT[0]+B.MOYEN[0]+B.FAIBLE[0],B.FORT[1]+B.MOYEN[1]+B.FAIBLE[1]];cell('all',tot);cell('FORT',B.FORT);cell('MOYEN',B.MOYEN);cell('FAIBLE',B.FAIBLE);$('bt-st').style.display='grid';
-    S.bt[S.pair]={FORT:B.FORT,MOYEN:B.MOYEN,FAIBLE:B.FAIBLE,t:Date.now()};sv('ob_bt',JSON.stringify(S.bt));
+    const H1={FORT:[0,0],MOYEN:[0,0],FAIBLE:[0,0]},H2={FORT:[0,0],MOYEN:[0,0],FAIBLE:[0,0]},mid=Math.floor(seq.length/2);
+    seq.forEach((o,k)=>{const H=k<mid?H1:H2;o.w?H[o.s][0]++:H[o.s][1]++});
+    S.bt[S.pair]={FORT:B.FORT,MOYEN:B.MOYEN,FAIBLE:B.FAIBLE,H1,H2,t:Date.now()};sv('ob_bt',JSON.stringify(S.bt));
     drawEquity(seq);
     const best=Math.max(pct(B.FORT)??0,pct(B.MOYEN)??0);
     out.innerHTML=(best>=54?'✓ Une force dépasse 54 % sur cette période — à confirmer ailleurs avant de miser.':best>=52?'≈ Juste au seuil ('+best+'%). Fragile.':'✗ Aucune force &gt; 52 % ('+esc(S.pair)+'). Pas d\'avantage ici — c\'est la vérité.')+' Résultat propre à cette paire/période ; le passé ne garantit pas le futur.';
