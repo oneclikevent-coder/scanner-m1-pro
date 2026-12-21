@@ -157,6 +157,10 @@ main::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .rs{padding:3px 8px;border-radius:6px;font-size:10px;font-weight:800;cursor:pointer;border:1px solid var(--ln);color:var(--dim)}
 .rs.win{color:#000;background:var(--up);border-color:var(--up)}.rs.loss{color:#fff;background:var(--dn);border-color:var(--dn)}.rs.tie{color:var(--am);border-color:var(--am)}
 input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);background:var(--pn2);color:var(--tx);font-family:inherit;font-size:14px;margin-top:6px}
+.rkgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;max-width:420px;margin-top:2px}
+.rkgrid label{display:block;font-size:9.5px;letter-spacing:.6px;color:var(--dim);text-transform:uppercase;font-weight:600}
+.rkgrid input{margin-top:4px;padding:11px;font-family:var(--mono);text-align:center}
+.rkgrid input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 2px rgba(231,200,121,.18)}
 .btn{width:100%;padding:14px;border-radius:12px;border:0;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;margin-top:10px}
 .btn.p{background:var(--cy);color:#001318}.btn.o{background:transparent;border:1px solid var(--cy);color:var(--cy)}.btn.d{background:transparent;border:1px solid var(--dn);color:var(--dn)}
 .chip{font-size:10px;padding:4px 9px;border-radius:20px;border:1px solid var(--ln);color:var(--dim)}.chip.live{color:var(--up);border-color:rgba(45,255,160,.4)}.chip.fake{color:var(--dn);border-color:rgba(255,77,106,.5)}
@@ -259,6 +263,15 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);back
   <div class="hint" id="bt-out"></div>
   <div id="eqlbl" class="hint" style="margin-top:8px"></div>
   <div class="eqwrap" id="eqwrap" style="display:none"><canvas id="eqcv"></canvas></div>
+  <div class="lab" style="margin-top:18px">🧮 Calculateur de risque <span style="color:var(--dim);text-transform:none;letter-spacing:0">· teste tes propres chiffres</span></div>
+  <div class="rkgrid">
+    <label>Solde de départ<input id="rk-bank" type="number" min="1" value="1000" inputmode="numeric" oninput="calcRisk()"></label>
+    <label>Mise par trade<input id="rk-stake" type="number" min="1" value="10" inputmode="numeric" oninput="calcRisk()"></label>
+    <label>Taux de réussite %<input id="rk-wr" type="number" min="1" max="99" value="50" inputmode="numeric" oninput="calcRisk()"></label>
+    <label>Payout %<input id="rk-pay" type="number" min="10" max="99" value="90" inputmode="numeric" oninput="calcRisk()"></label>
+  </div>
+  <div class="st" id="rk-st" style="margin-top:10px"><div><b id="rk-be">—</b><span>SEUIL RENTABLE</span></div><div><b id="rk-ev">—</b><span>GAIN / TRADE</span></div><div><b id="rk-ruin">—</b><span>RUINE / 2000</span></div></div>
+  <div class="hint" id="rk-out"></div>
   <div class="lab" style="margin-top:16px">Journal <span style="color:var(--dim)">(tape un résultat pour le corriger)</span></div>
   <div id="log"></div>
   <button class="btn d" style="margin-top:12px" onclick="clearLog()">Effacer le journal</button>
@@ -555,6 +568,26 @@ async function scan(){
   S.busy=false;ns.style.opacity=1;if(sb){sb.disabled=false;sb.textContent='⚡ SCAN MANUEL'}
 }
 window.addEventListener('resize',()=>{if(S.cs&&S.cs.length)drawChart(S.cs)});
+/* calculateur de risque interactif (Monte-Carlo) */
+function calcRisk(){
+  const bank=Math.max(1,+$('rk-bank').value||0),stake=Math.max(1,+$('rk-stake').value||0),
+        wr=Math.min(99,Math.max(1,+$('rk-wr').value||0))/100,pay=Math.min(99,Math.max(10,+$('rk-pay').value||0))/100;
+  const be=1/(1+pay),ev=wr*stake*pay-(1-wr)*stake,evPct=ev/stake*100;
+  const horizon=2000,runs=2500;let ruined=0,sumF=0;
+  for(let r=0;r<runs;r++){let b=bank;for(let t=0;t<horizon;t++){if(b<stake){ruined++;b=0;break}b+=Math.random()<wr?stake*pay:-stake}sumF+=b}
+  const ruin=ruined/runs,finAvg=sumF/runs;
+  const beEl=$('rk-be');beEl.textContent=Math.round(be*100)+'%';beEl.style.color=wr>=be?'var(--up)':'var(--dn)';
+  const evEl=$('rk-ev');evEl.textContent=(ev>=0?'+':'')+ev.toFixed(2);evEl.style.color=ev>=0?'var(--up)':'var(--dn)';
+  const ruEl=$('rk-ruin');ruEl.textContent=Math.round(ruin*100)+'%';ruEl.style.color=ruin>=.5?'var(--dn)':ruin>=.15?'var(--am)':'var(--up)';
+  const wrP=Math.round(wr*100),beP=Math.round(be*100);
+  let msg;
+  const ruP=Math.round(ruin*100);
+  if(wr<be) msg='À payout '+Math.round(pay*100)+'%, il faut gagner <b style="color:var(--gold)">'+beP+'%</b> rien que pour être à l\'équilibre. Tu as mis <b>'+wrP+'%</b> → tu perds en moyenne <b style="color:var(--dn)">'+Math.abs(ev).toFixed(2)+'</b> par trade, et sur 2000 trades le compte est vidé dans <b style="color:var(--dn)">'+ruP+'%</b> des simulations. <b>C\'est exactement le cas du backtest réel (~45-48%).</b>';
+  else if(ev<=0) msg='Tu es pile au seuil ('+beP+'%). Espérance nulle : à long terme tu fais du surplace, et le moindre spread/frais te met en négatif. Ruine dans '+ruP+'% des cas sur 2000 trades.';
+  else msg='Sur le papier, <b>'+wrP+'% &gt; '+beP+'%</b> seuil → gain moyen <b style="color:var(--up)">+'+ev.toFixed(2)+'</b>/trade, ruine seulement '+ruP+'%. Mais <b>aucun backtest sur vraie data M1 n\'a atteint ce taux de façon stable</b> — c\'est hypothétique. Baisse à 47% pour voir la réalité.';
+  $('rk-out').innerHTML=msg;
+}
+
 function drawEquity(seq){const wrap=$('eqwrap'),cv=$('eqcv'),lbl=$('eqlbl');if(!cv)return;
   if(!seq||!seq.length){wrap.style.display='none';lbl.textContent='';return}
   const start=1000,stake=10,pay=S.payout/100;let bal=start,ruin=-1;const pts=[start];
@@ -625,6 +658,7 @@ setInterval(()=>{
 /* warn + init */
 $('warn').innerHTML='Vraies paires forex via TwelveData (lun–ven). Les paires <b>OTC</b> de Pocket Option ne sont pas ici — seul le bot Python y accède. Outil d\'analyse : aucun ordre n\'est passé, aucun gain garanti. Les options binaires sont très risquées.';
 load();$('selnm').textContent=S.pair;$('selfl').textContent=S.fl;buildPairs();buildDurs();renderStats();renderLog();renderFeed();setChip();
+$('rk-pay').value=S.payout;calcRisk();
 if(!S.key)$('vsub').textContent='Ajoute ta clé API gratuite dans ⚙ pour de vrais signaux.';
 </script>
 </body>
