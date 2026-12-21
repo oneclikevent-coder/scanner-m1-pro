@@ -255,7 +255,8 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);back
 
 <div class="sheet" id="s-profile" onclick="if(event.target===this)closeS()"><div class="panel">
   <div class="ph"><b>Résultats & journal</b><div class="rnd" onclick="closeS()">✕</div></div>
-  <div class="lab" style="margin-top:0">Taux de réussite réel par force <span style="color:var(--dim)">(rentable &gt; 52 %)</span></div>
+  <button class="btn o" style="margin-top:0;border-color:var(--gold);color:var(--gold)" onclick="closeS();openS('swarm')">🧪 Tester un bot en direct (SWARM, KESTREL…)</button>
+  <div class="lab">Taux de réussite réel par force <span style="color:var(--dim)">(rentable &gt; 52 %)</span></div>
   <div class="st"><div><b id="s-all">—</b><span>TOTAL</span></div><div><b id="s-FORT">—</b><span>FORT</span></div><div><b id="s-MOYEN">—</b><span>MOYEN</span></div><div><b id="s-FAIBLE">—</b><span>FAIBLE</span></div></div>
   <p class="hint">Chaque signal est noté gagné/perdu tout seul. N'entre que sur la force qui dépasse 52 % après 50+ trades. <b>Ce ne sont que tes vrais résultats — aucun chiffre inventé.</b></p>
   <button class="btn o" id="btbtn" onclick="backtest()">⏮ Backtest sur ~3 jours de vraie data</button>
@@ -288,6 +289,23 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);back
   <div id="multiout"><div class="hint">Appuie sur « 🔎 Toutes les paires ».</div></div>
 </div></div>
 
+<div class="sheet" id="s-swarm" onclick="if(event.target===this)closeS()"><div class="panel">
+  <div class="ph"><b>🧪 Test d'un bot en direct</b><div class="rnd" onclick="closeS()">✕</div></div>
+  <p class="hint" style="margin-top:0">Regarde le live (SWARM, KESTREL…). À <b>chaque</b> signal, tape le vrai résultat — <b>y compris les pertes et les « $0 »</b>. Après ~15-20 trades tu auras SON vrai taux, compté par toi. C'est la seule façon de savoir.</p>
+  <div class="rkgrid" style="margin-top:12px">
+    <label>Payout du bot %<input id="sw-pay" type="number" min="10" max="99" value="92" inputmode="numeric" oninput="swarmSet()"></label>
+    <label>Mise affichée<input id="sw-stake" type="number" min="1" value="250" inputmode="numeric" oninput="swarmSet()"></label>
+  </div>
+  <div class="st" style="margin-top:12px"><div><b id="sw-w" style="color:var(--up)">0</b><span>GAGNÉS</span></div><div><b id="sw-l" style="color:var(--dn)">0</b><span>PERDUS</span></div><div><b id="sw-rate">—</b><span>TAUX RÉEL</span></div><div><b id="sw-net">—</b><span>NET SIMULÉ</span></div></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px">
+    <button class="btn" style="margin-top:4px;background:var(--up);color:#00140c;font-size:16px;padding:17px" onclick="swarmHit(1)">✅ Gagné</button>
+    <button class="btn" style="margin-top:4px;background:var(--dn);color:#1a0006;font-size:16px;padding:17px" onclick="swarmHit(0)">❌ Perdu</button>
+  </div>
+  <button class="btn o" onclick="swarmUndo()" style="font-size:12px;padding:9px">↶ Annuler le dernier</button>
+  <div class="hint" id="sw-out" style="margin-top:12px"></div>
+  <button class="btn d" style="margin-top:14px" onclick="swarmReset()">Remettre à zéro</button>
+</div></div>
+
 <script>
 // [nom affiché, drapeau, symbole TwelveData, OTC?]
 const PAIRS=[
@@ -297,16 +315,35 @@ const PAIRS=[
  ['USD/CAD (OTC)','🇨🇦','USD/CAD',true],['EUR/JPY (OTC)','🇪🇺','EUR/JPY',true],['GBP/JPY (OTC)','🇬🇧','GBP/JPY',true],['NZD/USD (OTC)','🇳🇿','NZD/USD',true]];
 const DUR=[['5 sec',5],['15 sec',15],['30 sec',30],['1 min',60],['3 min',180],['5 min',300]];
 const $=id=>document.getElementById(id);
-const S={pair:'EUR/USD',fl:'🇪🇺',sym:'EUR/USD',otc:false,dur:60,key:'',auto:false,autoM:-1,busy:false,cache:{},cache5:{},tradeLog:[],last:null,fake:true,cs:[],cs5:[],payout:90,bt:{}};
+const S={pair:'EUR/USD',fl:'🇪🇺',sym:'EUR/USD',otc:false,dur:60,key:'',auto:false,autoM:-1,busy:false,cache:{},cache5:{},tradeLog:[],last:null,fake:true,cs:[],cs5:[],payout:90,bt:{},swarm:{seq:[],pay:92,stake:250}};
 function ld(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}
 function sv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function load(){S.key=ld('ob_key','');S.auto=+ld('ob_auto',0)!==0;S.dur=+ld('ob_dur',60);S.pair=ld('ob_pair','EUR/USD');const f=PAIRS.find(p=>p[0]===S.pair)||PAIRS[0];S.pair=f[0];S.fl=f[1];S.sym=f[2];S.otc=f[3];try{S.tradeLog=JSON.parse(ld('ob_log','[]'))||[]}catch(e){S.tradeLog=[]}
-  S.payout=+ld('ob_payout',90)||90;try{S.bt=JSON.parse(ld('ob_bt','{}'))||{}}catch(e){S.bt={}}}
+  S.payout=+ld('ob_payout',90)||90;try{S.bt=JSON.parse(ld('ob_bt','{}'))||{}}catch(e){S.bt={}}
+  try{const sw=JSON.parse(ld('ob_swarm','null'));if(sw&&Array.isArray(sw.seq))S.swarm={seq:sw.seq,pay:+sw.pay||92,stake:+sw.stake||250}}catch(e){}}
+function saveSwarm(){sv('ob_swarm',JSON.stringify(S.swarm))}
 function saveLog(){sv('ob_log',JSON.stringify(S.tradeLog.slice(0,300)))}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
 /* sheets */
-function openS(n){$('s-'+n).classList.add('open');if(n==='set'){$('k').value=S.key;$('auto').checked=S.auto;$('payout').value=S.payout;setChip()}}
+function openS(n){$('s-'+n).classList.add('open');if(n==='set'){$('k').value=S.key;$('auto').checked=S.auto;$('payout').value=S.payout;setChip()}if(n==='swarm'){$('sw-pay').value=S.swarm.pay;$('sw-stake').value=S.swarm.stake;renderSwarm()}}
+function swarmHit(win){S.swarm.seq.push(win?1:0);saveSwarm();renderSwarm();if(navigator.vibrate)navigator.vibrate(win?30:[20,40,20])}
+function swarmUndo(){if(S.swarm.seq.length){S.swarm.seq.pop();saveSwarm();renderSwarm()}}
+function swarmReset(){if(S.swarm.seq.length&&!confirm('Remettre le test à zéro ?'))return;S.swarm.seq=[];saveSwarm();renderSwarm()}
+function swarmSet(){S.swarm.pay=Math.max(10,Math.min(99,Math.round(+$('sw-pay').value||92)));S.swarm.stake=Math.max(1,Math.round(+$('sw-stake').value||250));saveSwarm();renderSwarm()}
+function renderSwarm(){
+  const seq=S.swarm.seq,n=seq.length,w=seq.reduce((a,b)=>a+b,0),l=n-w,pay=S.swarm.pay,stake=S.swarm.stake,be=Math.round(10000/(100+pay));
+  $('sw-w').textContent=w;$('sw-l').textContent=l;
+  const rate=n?Math.round(w/n*100):null,rEl=$('sw-rate');rEl.textContent=rate===null?'—':rate+'%';rEl.style.color=rate===null?'var(--dim)':rate>=be?'var(--up)':'var(--dn)';
+  const net=w*stake*pay/100-l*stake,nEl=$('sw-net');nEl.textContent=n?(net>=0?'+':'')+Math.round(net):'—';nEl.style.color=n?(net>=0?'var(--up)':'var(--dn)'):'var(--dim)';
+  let msg;
+  if(n<10) msg='Encore <b>'+(10-n)+'+</b> trades pour un premier avis (vise 15-20). Compte <b>aussi les pertes et les « $0 »</b>, sinon le test est faussé — c\'est là que les bots trichent à l\'œil.';
+  else{const lb=Math.round(wilsonLB(w,n,1.64)*100);
+    if(rate>=be&&lb>=be) msg='Sur <b>'+n+'</b> trades : <b style="color:var(--up)">'+rate+'%</b> (borne basse '+lb+'% ≥ seuil '+be+'%). Ça tient pour l\'instant — mais une série chanceuse retombe souvent, continue le comptage.';
+    else if(rate>=be) msg='<b>'+rate+'%</b> brut, mais sur '+n+' trades la marge d\'erreur descend à <b style="color:var(--am)">'+lb+'%</b>, sous le seuil de '+be+'%. <b>Pas encore prouvé.</b>';
+    else msg='Sur <b>'+n+'</b> trades : <b style="color:var(--dn)">'+rate+'%</b> &lt; seuil <b>'+be+'%</b> (payout '+pay+'%). <b style="color:var(--dn)">Ce bot perd de l\'argent.</b> Net simulé <b style="color:var(--dn)">'+(net>=0?'+':'')+Math.round(net)+'</b> à '+stake+'/trade. Compté par toi, pas par moi.';}
+  $('sw-out').innerHTML=msg;
+}
 function savePayout(){S.payout=Math.max(10,Math.min(99,Math.round(+$('payout').value||90)));sv('ob_payout',S.payout);$('payout').value=S.payout}
 function closeS(){document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open'))}
 
@@ -658,7 +695,7 @@ setInterval(()=>{
 /* warn + init */
 $('warn').innerHTML='Vraies paires forex via TwelveData (lun–ven). Les paires <b>OTC</b> de Pocket Option ne sont pas ici — seul le bot Python y accède. Outil d\'analyse : aucun ordre n\'est passé, aucun gain garanti. Les options binaires sont très risquées.';
 load();$('selnm').textContent=S.pair;$('selfl').textContent=S.fl;buildPairs();buildDurs();renderStats();renderLog();renderFeed();setChip();
-$('rk-pay').value=S.payout;calcRisk();
+$('rk-pay').value=S.payout;calcRisk();renderSwarm();
 if(!S.key)$('vsub').textContent='Ajoute ta clé API gratuite dans ⚙ pour de vrais signaux.';
 </script>
 </body>
