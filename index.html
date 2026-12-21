@@ -123,6 +123,7 @@ main::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .entry.ok{color:var(--up)}.entry.wait{color:var(--am)}
 .scanbtn{width:100%;max-width:420px;margin-top:16px;padding:17px;border-radius:14px;border:1.5px solid var(--cy);background:linear-gradient(180deg,rgba(25,227,255,.18),rgba(25,227,255,.06));color:var(--cy);font-family:inherit;font-weight:800;font-size:16px;letter-spacing:4px;cursor:pointer;box-shadow:0 0 22px rgba(25,227,255,.3);transition:.15s}
 .scanbtn:active{transform:scale(.98);background:rgba(25,227,255,.3)}
+.m1cd{font-family:var(--mono);font-size:11px;letter-spacing:.5px;color:var(--cy);text-align:center;margin-top:7px;min-height:14px}
 .scanbtn[disabled]{opacity:.5;box-shadow:none}
 .src{width:100%;max-width:420px;margin-top:12px;padding:11px 13px;border-radius:12px;background:rgba(18,21,29,.62);border:1px solid var(--ln);font-size:11px;line-height:1.7;color:var(--dim)}
 .src .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
@@ -176,6 +177,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);back
   <div class="chartcard"><div class="lbl">GRAPHIQUE M1 · BOUGIES RÉELLES</div><div class="pxl" id="pxl">—</div><canvas id="cv"></canvas><div class="dot" id="pxdot"></div><div id="durbar"><i></i></div><div id="durtxt"></div><div id="beam"></div></div>
 
   <div class="status" id="status">Prêt. Appuie sur Analyser (en bas).</div>
+  <div id="m1cd" class="m1cd"></div>
   <div id="progwrap"><b id="prog"></b></div>
 
   <div class="lab">Paire de devises</div>
@@ -545,6 +547,7 @@ function fmt(n){return String(Math.max(0,Math.ceil(n))).padStart(2,'0')}
 setInterval(()=>{
   const now=Date.now(),m=Math.floor(now/60000),sec=(now%60000)/1000;
   if(S.auto&&S.key&&!S.busy&&S.autoM!==m&&sec>=3){S.autoM=m;scan()}
+  const cd=Math.ceil((60000-(now%60000))/1000);$('m1cd').textContent='⏳ Prochaine bougie M1 : 0:'+String(cd).padStart(2,'0')+(S.auto?' · 🤖 auto actif':'');
   const e=$('entry');if(!S.last){return}
   const toStart=(S.last.t0-now)/1000,end=(S.last.t0+(S.dur>60?S.dur:60)*1000-now)/1000;
   if(end<=0){e.className='entry';e.textContent='Terminé · voir le journal';S.last=null;return}
