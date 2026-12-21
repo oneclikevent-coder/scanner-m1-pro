@@ -429,6 +429,7 @@ async function scanAll(){
     }catch(e){res.push({nm:p[0],fl:p[1],err:/credit/i.test(e.message)?'limite':'err'})}
     render();if(i<reals.length-1)await sleep(1200);
   }
+  if(res.some(r=>r.a&&r.a.str==='FORT'))alarm();
   S.busy=false;b.disabled=false;b.textContent=ob;
 }
 function goPair(nm){const i=PAIRS.findIndex(p=>p[0]===nm);if(i<0)return;closeS();pickPair(i)}
@@ -449,6 +450,9 @@ function beep(dir){try{navigator.vibrate&&navigator.vibrate([110,50,110])}catch(
 /* déroulé visible de l'analyse approfondie */
 const STEP_MSG=['Connexion aux données du marché…','Lecture des bougies M1 & M5…','Calibrage des indicateurs…'];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function alarm(){try{navigator.vibrate&&navigator.vibrate([90,60,90,60,240])}catch(e){}
+  try{if(!AX)return;const burst=t0=>[0,1,2].forEach(i=>{const o=AX.createOscillator(),g=AX.createGain();o.connect(g);g.connect(AX.destination);o.type='square';o.frequency.value=784+i*196;const t=t0+i*.14;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.3,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.13);o.start(t);o.stop(t+.14)});
+  burst(AX.currentTime);burst(AX.currentTime+.62)}catch(e){}}
 function tick(hz){try{if(!AX)return;const o=AX.createOscillator(),g=AX.createGain();o.connect(g);g.connect(AX.destination);o.frequency.value=hz||520;const t=AX.currentTime;g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+.07);o.start(t);o.stop(t+.08)}catch(e){}}
 async function revealSteps(a){const box=$('steps');box.innerHTML='';box.classList.add('show');
   $('progwrap').style.display='block';$('prog').style.width='0';
@@ -499,7 +503,7 @@ async function scan(){
       st.className='status '+(buy?'buy':'sell');st.textContent=(buy?'ACHAT (CALL)':'VENTE (PUT)')+' — '+a.str;
       $('why').textContent=a.why.join(' · ');
       const t0=sec<=20?cur:cur+60000;S.last={t0,dir:a.dir,str:a.str};
-      if(!S.tradeLog.some(t=>t.pair===S.pair&&t.t0===t0)){S.tradeLog.unshift({id:Date.now(),pair:S.pair,dir:a.dir,score:a.score,str:a.str,t0,res:null});saveLog();renderLog();renderStats();renderFeed();if(a.str!=='FAIBLE')beep(a.dir)}
+      if(!S.tradeLog.some(t=>t.pair===S.pair&&t.t0===t0)){S.tradeLog.unshift({id:Date.now(),pair:S.pair,dir:a.dir,score:a.score,str:a.str,t0,res:null});saveLog();renderLog();renderStats();renderFeed();if(a.str==='FORT')alarm();else if(a.str==='MOYEN')beep(a.dir)}
     }
     if(!fake)resolve(S.pair,cs);
   }catch(e){g.className='gem';st.className='status err';st.textContent=/credits/i.test(e.message)?'Limite gratuite (8/min). Attends 1 min.':/apikey/i.test(e.message)?'Clé refusée. Ouvre ⚙.':'Erreur : '+e.message}
