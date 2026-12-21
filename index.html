@@ -187,6 +187,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);back
   <div class="verdict wait" id="verdict">EN ATTENTE</div>
   <div class="vsub" id="vsub">Choisis une paire et une durée, puis « Analyser »</div>
   <div class="rel" id="rel"></div>
+  <div class="rel" id="stab"></div>
 
   <div class="chartcard"><div class="lbl">GRAPHIQUE M1 · BOUGIES RÉELLES</div><div class="pxl" id="pxl">—</div><canvas id="cv"></canvas><div class="dot" id="pxdot"></div><div id="durbar"><i></i></div><div id="durtxt"></div><div id="beam"></div></div>
 
@@ -316,7 +317,7 @@ const PAIRS=[
  ['USD/CAD (OTC)','🇨🇦','USD/CAD',true],['EUR/JPY (OTC)','🇪🇺','EUR/JPY',true],['GBP/JPY (OTC)','🇬🇧','GBP/JPY',true],['NZD/USD (OTC)','🇳🇿','NZD/USD',true]];
 const DUR=[['5 sec',5],['15 sec',15],['30 sec',30],['1 min',60],['3 min',180],['5 min',300]];
 const $=id=>document.getElementById(id);
-const S={pair:'EUR/USD',fl:'🇪🇺',sym:'EUR/USD',otc:false,dur:60,key:'',auto:false,autoM:-1,busy:false,cache:{},cache5:{},tradeLog:[],last:null,fake:true,cs:[],cs5:[],payout:90,bt:{},swarm:{seq:[],pay:92,stake:250},machine:false};
+const S={pair:'EUR/USD',fl:'🇪🇺',sym:'EUR/USD',otc:false,dur:60,key:'',auto:false,autoM:-1,busy:false,cache:{},cache5:{},tradeLog:[],last:null,fake:true,cs:[],cs5:[],payout:90,bt:{},swarm:{seq:[],pay:92,stake:250},machine:false,stab:{}};
 function ld(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}
 function sv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function load(){S.key=ld('ob_key','');S.auto=+ld('ob_auto',0)!==0;S.dur=+ld('ob_dur',60);S.pair=ld('ob_pair','EUR/USD');const f=PAIRS.find(p=>p[0]===S.pair)||PAIRS[0];S.pair=f[0];S.fl=f[1];S.sym=f[2];S.otc=f[3];try{S.tradeLog=JSON.parse(ld('ob_log','[]'))||[]}catch(e){S.tradeLog=[]}
@@ -497,6 +498,18 @@ function relText(a){const ri=relInfo(S.pair,a.str);
   if(ri.s==='unstable')return '<span class="rl-no">⚠️ INSTABLE · '+ri.rate+'% global mais tient sur 1 seule période ('+ri.r1+'% / '+ri.r2+'%). Pas fiable.</span>';
   const ok=ri.s==='ok',stxt=ri.r1!=null?' · stable '+ri.r1+'%/'+ri.r2+'%':'';
   return '<span class="'+(ok?'rl-ok':'rl-no')+'">'+(ok?'✅ FIABLE':'⚠️ PEU FIABLE')+' · '+ri.rate+'% (borne '+ri.lb+'% / '+ri.n+' cas)'+(ok?stxt:'')+' · seuil '+ri.be+'%</span>';}
+/* stabilité : un signal fiable ne change pas de sens à chaque bougie */
+function recordStab(pair,dir,ct){const h=S.stab[pair]||(S.stab[pair]=[]);if(h.length&&h[h.length-1].ct===ct){h[h.length-1].dir=dir;return h}h.push({dir,ct});if(h.length>6)h.shift();return h}
+function stabInfo(pair){const h=S.stab[pair]||[],n=h.length;if(n<2)return{s:'new',streak:n,flips:0,n};
+  const last=h[n-1].dir;let streak=1;for(let i=n-2;i>=0;i--){if(h[i].dir===last)streak++;else break}
+  let flips=0;for(let i=1;i<n;i++)if(h[i].dir!==h[i-1].dir)flips++;
+  let s;if(h[n-1].dir!==h[n-2].dir)s='instable';else if(streak>=3)s='stable';else s='forming';
+  return{s,streak,flips,n};}
+function stabText(pair){const i=stabInfo(pair);
+  if(i.s==='new')return '<span class="rl-un">◌ Stabilité : 1re analyse — relance à la prochaine bougie pour voir si le sens tient.</span>';
+  if(i.s==='instable')return '<span class="rl-no">🌀 INSTABLE · le signal vient de changer de sens ('+i.flips+' revirement'+(i.flips>1?'s':'')+' sur '+i.n+'). Bruité → attends qu\'il se fixe.</span>';
+  if(i.s==='stable')return '<span class="rl-ok">🔒 STABLE · même sens depuis '+i.streak+' bougies · signal cohérent (≠ garantie de gain).</span>';
+  return '<span class="rl-un">↔ Se confirme · '+i.streak+' bougies dans le même sens'+(i.flips?' · '+i.flips+' revirement'+(i.flips>1?'s':'')+' récent'+(i.flips>1?'s':''):'')+'.</span>';}
 function fillPanel(a){
   $('conft').textContent=a.flat?'PLAT':a.str+' · '+a.score;
   const seg=a.flat?0:a.str==='FORT'?3:a.str==='MOYEN'?2:1;
@@ -583,7 +596,7 @@ async function revealSteps(a){const box=$('steps');box.innerHTML='';box.classLis
 async function scan(){
   if(S.busy)return;S.busy=true;const st=$('status'),ns=$('navscan'),sb=$('scanbtn');ns.style.opacity=.5;if(sb){sb.disabled=true;sb.textContent='⚙ ANALYSE…'}
   const g=$('gem'),vd=$('verdict'),vs=$('vsub');g.className='gem run';$('steps').classList.remove('show');$('steps').innerHTML='';
-  vd.className='verdict wait';vd.textContent='ANALYSE…';vs.textContent='Analyse approfondie en cours';$('beam').classList.add('on');stopDur();S.entry=null;$('rel').innerHTML='';$('poind').innerHTML='';
+  vd.className='verdict wait';vd.textContent='ANALYSE…';vs.textContent='Analyse approfondie en cours';$('beam').classList.add('on');stopDur();S.entry=null;$('rel').innerHTML='';$('stab').innerHTML='';$('poind').innerHTML='';
   try{
     for(let i=0;i<3;i++){st.className='status go';st.textContent=STEP_MSG[i];tick(440);await sleep(460)}
     const {cs,cs5,fake}=await getCandles(S.sym);S.cs=cs;S.cs5=cs5;S.fake=fake;setChip();
@@ -599,10 +612,11 @@ async function scan(){
         +(S.otc?'<br><span class="dot w"></span>Paire OTC : référence <b>marché réel</b> ('+S.sym+'). L\'OTC de Pocket Option peut différer — seul le bot Python lit le vrai OTC.':'');}
     if(fake){g.className='gem';$('cards').classList.remove('show');$('conf').classList.remove('show');vd.className='verdict wait';vd.textContent='DÉMO';vs.textContent='Données fictives — ajoute ta clé API (⚙).';st.className='status err';st.textContent='Aucune clé : pas de vrai signal.';$('why').textContent='';$('entry').textContent=''}
     else if(lag>1||lag<0){g.className='gem';$('cards').classList.remove('show');$('conf').classList.remove('show');vd.className='verdict wait';vd.textContent='—';vs.textContent='Marché fermé ou données anciennes. Essaie une autre paire.';st.className='status err';st.textContent='Données non à jour.';$('entry').textContent=''}
-    else if(a.flat){g.className='gem';await revealSteps(a);$('progwrap').style.display='none';fillPanel(a);vd.className='verdict wait';vd.textContent='PLAT';vs.textContent='Pas assez de mouvement (ADX faible). Change de paire.';st.className='status';st.textContent='Marché plat — ne pas trader.';$('entry').textContent=''}
+    else if(a.flat){g.className='gem';await revealSteps(a);$('progwrap').style.display='none';fillPanel(a);recordStab(S.pair,0,cs[cs.length-1].t);$('stab').innerHTML=stabText(S.pair);vd.className='verdict wait';vd.textContent='PLAT';vs.textContent='Pas assez de mouvement (ADX faible). Change de paire.';st.className='status';st.textContent='Marché plat — ne pas trader.';$('entry').textContent=''}
     else{
       st.className='status go';st.textContent='Analyse approfondie…';await revealSteps(a);fillPanel(a);
       st.textContent=S.machine?'Porte Machine…':'Décision finale…';await sleep(700);$('progwrap').style.display='none';
+      recordStab(S.pair,a.dir,cs[cs.length-1].t);$('stab').innerHTML=stabText(S.pair);
       const gate=S.machine?machineGate(a):{go:true,why:''};
       if(S.machine&&!gate.go){
         g.className='gem';stopDur();
