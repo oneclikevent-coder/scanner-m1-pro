@@ -163,6 +163,11 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);back
 .btn.p{background:var(--cy);color:#001318}.btn.o{background:transparent;border:1px solid var(--cy);color:var(--cy)}.btn.d{background:transparent;border:1px solid var(--dn);color:var(--dn)}
 .chip{font-size:10px;padding:4px 9px;border-radius:20px;border:1px solid var(--ln);color:var(--dim)}.chip.live{color:var(--up);border-color:rgba(45,255,160,.4)}.chip.fake{color:var(--dn);border-color:rgba(255,77,106,.5)}
 .warn{font-size:10px;color:var(--dim);line-height:1.6;margin-top:12px;max-width:420px}
+.sessbar{width:100%;border-radius:12px;padding:11px 13px;font-size:12.5px;line-height:1.5;margin-bottom:14px;border:1px solid var(--ln);color:var(--dim)}
+.sessbar.hot{background:rgba(63,191,127,.15);border-color:rgba(63,191,127,.45);color:#8ff0c0}
+.sessbar.on{background:rgba(63,191,127,.1);border-color:rgba(63,191,127,.32);color:#7fe0b0}
+.sessbar.calm{background:rgba(240,195,87,.1);border-color:rgba(240,195,87,.35);color:#f0c57d}
+.sessbar.off{background:rgba(255,93,115,.1);border-color:rgba(255,93,115,.35);color:#ff9aa8}
 </style>
 </head>
 <body>
@@ -287,6 +292,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);back
 
 <div class="sheet" id="s-multi" onclick="if(event.target===this)closeS()"><div class="panel">
   <div class="ph"><b>Toutes les paires · meilleure config</b><div class="rnd" onclick="closeS()">✕</div></div>
+  <div class="sessbar" id="sess"></div>
   <p class="hint" style="margin-top:0">Classement du moment sur les paires réelles. <b>✅</b> fiable · <b>⚠️</b> peu fiable · <b>ⓘ</b> backtest requis (selon ton payout). Rappel : pas une garantie de gain — le backtest reste l'arbitre.</p>
   <div id="multiout"><div class="hint">Appuie sur « 🔎 Toutes les paires ».</div></div>
 </div></div>
@@ -329,7 +335,7 @@ function saveLog(){sv('ob_log',JSON.stringify(S.tradeLog.slice(0,300)))}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
 /* sheets */
-function openS(n){$('s-'+n).classList.add('open');if(n==='set'){$('k').value=S.key;$('auto').checked=S.auto;$('machine').checked=S.machine;$('payout').value=S.payout;setChip()}if(n==='swarm'){$('sw-pay').value=S.swarm.pay;$('sw-stake').value=S.swarm.stake;renderSwarm()}}
+function openS(n){$('s-'+n).classList.add('open');if(n==='set'){$('k').value=S.key;$('auto').checked=S.auto;$('machine').checked=S.machine;$('payout').value=S.payout;setChip()}if(n==='swarm'){$('sw-pay').value=S.swarm.pay;$('sw-stake').value=S.swarm.stake;renderSwarm()}if(n==='multi')renderSession()}
 function toggleMachine(){S.machine=$('machine').checked;sv('ob_machine',S.machine?1:0);setChip()}
 function machineGate(a){
   if(a.flat)return{go:false,why:'Marché plat — aucune structure exploitable. La machine attend.'};
@@ -531,6 +537,17 @@ function renderLog(){const l=$('log');if(!S.tradeLog.length){l.innerHTML='<div c
 function cycle(id){const t=S.tradeLog.find(x=>x.id===id);if(!t)return;const o=[null,'win','loss','tie'];t.res=o[(o.indexOf(t.res||null)+1)%4];saveLog();renderLog();renderStats()}
 function renderFeed(){const f=$('feed'),a=S.tradeLog.slice(0,20);f.innerHTML=a.length?a.map(t=>'<div class="li"><span class="d '+(t.dir>0?'buy':'sell')+'">'+(t.dir>0?'CALL':'PUT')+'</span><span class="p">'+esc(t.pair)+' · '+t.str+' · '+(t.score||0)+'/100</span><span class="p" style="flex:none">'+new Date(t.t0).toTimeString().slice(0,5)+'</span></div>').join(''):'<div class="hint">Aucun signal.</div>'}
 function clearLog(){S.tradeLog=[];saveLog();renderLog();renderStats();renderFeed()}
+function sessionInfo(){
+  const d=new Date(),day=d.getUTCDay(),h=d.getUTCHours(),utc=String(h).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0')+' UTC';
+  if(day===0||day===6)return{cls:'off',txt:'🔴 Marché fermé (week-end) · '+utc+' — les vraies paires ne bougent pas. Reviens lun–ven.'};
+  const lon=h>=7&&h<16,ny=h>=13&&h<21,overlap=h>=13&&h<16;
+  if(overlap)return{cls:'hot',txt:'🟢 Londres + New York (chevauchement) · '+utc+' — meilleur moment, c\'est ici que les FORT sortent.'};
+  if(lon)return{cls:'on',txt:'🟢 Séance de Londres active · '+utc+' — bon moment pour scanner.'};
+  if(ny)return{cls:'on',txt:'🟢 Séance de New York active · '+utc+' — bon moment pour scanner.'};
+  const toLon=h<7?7-h:31-h;
+  return{cls:'calm',txt:'🟠 Marché calme · '+utc+' — peu de tendances, peu de FORT attendus. Londres ouvre dans ~'+toLon+'h.'};
+}
+function renderSession(){const e=$('sess');if(!e)return;const s=sessionInfo();e.className='sessbar '+s.cls;e.textContent=s.txt}
 async function scanAll(){
   const b=$('allbtn');if(S.busy)return;
   if(!S.key){openS('multi');$('multiout').innerHTML='<div class="hint">Ajoute ta clé API (⚙) pour scanner les paires.</div>';return}
@@ -727,6 +744,7 @@ setInterval(()=>{
   const now=Date.now(),m=Math.floor(now/60000),sec=(now%60000)/1000;
   if(S.auto&&S.key&&!S.busy&&S.autoM!==m&&sec>=3){S.autoM=m;scan()}
   const cd=Math.ceil((60000-(now%60000))/1000);$('m1cd').textContent='⏳ Prochaine bougie M1 : 0:'+String(cd).padStart(2,'0')+(S.auto?' · 🤖 auto actif':'')+(S.machine?' · 🛡️ Machine':'');
+  if($('s-multi').classList.contains('open'))renderSession();
   const e=$('entry');if(!S.last){return}
   const toStart=(S.last.t0-now)/1000,end=(S.last.t0+(S.dur>60?S.dur:60)*1000-now)/1000;
   if(end<=0){e.className='entry';e.textContent='Terminé · voir le journal';S.last=null;return}
