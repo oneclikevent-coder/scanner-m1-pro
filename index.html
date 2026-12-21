@@ -402,11 +402,13 @@ function startDur(sec){const b=$('durbar'),f=b.querySelector('i'),t=$('durtxt');
   let rem=sec;t.textContent='⏱ '+fmtDur(rem);
   S.durIv=setInterval(()=>{rem--;if(rem<=0){clearInterval(S.durIv);t.textContent='⏱ 0:00';setTimeout(stopDur,700);return}t.textContent='⏱ '+fmtDur(rem)},1000)}
 function setCard(id,txt,cls,ar){const v=$('c-'+id);v.textContent=txt;v.className='v '+cls;const a=$('a-'+id);a.className='ar '+cls;a.textContent=ar}
-function relInfo(pair,str){const bt=S.bt[pair];if(!bt||!bt[str])return{s:'un',n:0};const w=bt[str][0],n=bt[str][0]+bt[str][1];if(n<20)return{s:'un',n};const rate=Math.round(w/n*100);return{s:rate>=10000/(100+S.payout)?'ok':'no',rate,n};}
+function wilsonLB(w,n,z){if(!n)return 0;const p=w/n,d=1+z*z/n,c=p+z*z/(2*n),m=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n));return Math.max(0,(c-m)/d);}
+function relInfo(pair,str){const bt=S.bt[pair];if(!bt||!bt[str])return{s:'un',n:0};const w=bt[str][0],n=bt[str][0]+bt[str][1];if(n<30)return{s:'un',n};
+  const rate=Math.round(w/n*100),lb=Math.round(wilsonLB(w,n,1.64)*100),be=10000/(100+S.payout);return{s:lb>=be?'ok':'no',rate,lb,n};}
 function relText(a){const be=10000/(100+S.payout),ri=relInfo(S.pair,a.str);
   if(ri.s==='un')return '<span class="rl-un">ⓘ Fiabilité inconnue — lance le backtest (☰) pour '+esc(S.pair)+(ri.n?' (seulement '+ri.n+' cas)':'')+'.</span>';
   const ok=ri.s==='ok';
-  return '<span class="'+(ok?'rl-ok':'rl-no')+'">'+(ok?'✅ FIABLE':'⚠️ PEU FIABLE')+' · histo '+ri.rate+'% ('+ri.n+' cas) · seuil '+be.toFixed(0)+'% @payout '+S.payout+'%</span>';}
+  return '<span class="'+(ok?'rl-ok':'rl-no')+'">'+(ok?'✅ FIABLE':'⚠️ PEU FIABLE')+' · '+ri.rate+'% (borne basse '+ri.lb+'% / '+ri.n+' cas) · seuil '+be.toFixed(0)+'%</span>';}
 function fillPanel(a){
   $('conft').textContent=a.flat?'PLAT':a.str+' · '+a.score;
   const seg=a.flat?0:a.str==='FORT'?3:a.str==='MOYEN'?2:1;
