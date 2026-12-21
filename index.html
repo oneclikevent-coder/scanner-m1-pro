@@ -128,6 +128,8 @@ main::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .rel .rl-ok{color:var(--up)}.rel .rl-no{color:var(--dn)}.rel .rl-un{color:var(--dim)}
 .poind{width:100%;max-width:420px;margin-top:10px;padding:11px 13px;border-radius:12px;background:rgba(18,21,29,.62);border:1px solid var(--ln);font-family:var(--mono);font-size:12px;line-height:1.8;color:var(--dim)}
 .poind b{color:#cfe}.poind .hd{color:var(--cy);font-size:11px;letter-spacing:.5px}
+.eqwrap{position:relative;width:100%;height:120px;min-height:120px;margin-top:8px;border-radius:12px;overflow:hidden;background:rgba(10,14,20,.6);border:1px solid var(--ln)}
+.eqwrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .scanbtn[disabled]{opacity:.5;box-shadow:none}
 .src{width:100%;max-width:420px;margin-top:12px;padding:11px 13px;border-radius:12px;background:rgba(18,21,29,.62);border:1px solid var(--ln);font-size:11px;line-height:1.7;color:var(--dim)}
 .src .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
@@ -250,6 +252,8 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);back
   <button class="btn o" id="btbtn" onclick="backtest()">⏮ Backtest sur ~3 jours de vraie data</button>
   <div class="st" id="bt-st" style="display:none;margin-top:10px"><div><b id="bt-all">—</b><span>TOTAL</span></div><div><b id="bt-FORT">—</b><span>FORT</span></div><div><b id="bt-MOYEN">—</b><span>MOYEN</span></div><div><b id="bt-FAIBLE">—</b><span>FAIBLE</span></div></div>
   <div class="hint" id="bt-out"></div>
+  <div id="eqlbl" class="hint" style="margin-top:8px"></div>
+  <div class="eqwrap" id="eqwrap" style="display:none"><canvas id="eqcv"></canvas></div>
   <div class="lab" style="margin-top:16px">Journal <span style="color:var(--dim)">(tape un résultat pour le corriger)</span></div>
   <div id="log"></div>
   <button class="btn d" style="margin-top:12px" onclick="clearLog()">Effacer le journal</button>
@@ -539,6 +543,22 @@ async function scan(){
   S.busy=false;ns.style.opacity=1;if(sb){sb.disabled=false;sb.textContent='⚡ SCAN MANUEL'}
 }
 window.addEventListener('resize',()=>{if(S.cs&&S.cs.length)drawChart(S.cs)});
+function drawEquity(seq){const wrap=$('eqwrap'),cv=$('eqcv'),lbl=$('eqlbl');if(!cv)return;
+  if(!seq||!seq.length){wrap.style.display='none';lbl.textContent='';return}
+  const start=1000,stake=10,pay=S.payout/100;let bal=start,ruin=-1;const pts=[start];
+  for(let i=0;i<seq.length;i++){bal+=seq[i].w?stake*pay:-stake;if(bal<=0){ruin=i+1;pts.push(0);break}pts.push(bal)}
+  wrap.style.display='block';const dpr=window.devicePixelRatio||1,W=wrap.clientWidth||340,H=wrap.clientHeight||120;
+  cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  const hi=Math.max(...pts),lo=Math.min(...pts),pad=(hi-lo)*.12||1,yhi=hi+pad,ylo=lo-pad;
+  const x=i=>i/Math.max(1,pts.length-1)*(W-6)+3,y=v=>H-8-(v-ylo)/((yhi-ylo)||1)*(H-16);
+  g.strokeStyle='rgba(255,255,255,.14)';g.setLineDash([3,3]);g.beginPath();g.moveTo(0,y(start));g.lineTo(W,y(start));g.stroke();g.setLineDash([]);
+  const end=pts[pts.length-1],up=end>=start,col=up?'#2dffa0':'#ff4d6a';
+  g.strokeStyle=col;g.lineWidth=1.7;g.beginPath();pts.forEach((v,i)=>{const xx=x(i),yy=y(v);i?g.lineTo(xx,yy):g.moveTo(xx,yy)});g.stroke();
+  g.lineTo(x(pts.length-1),H);g.lineTo(x(0),H);g.closePath();g.globalAlpha=.12;g.fillStyle=col;g.fill();g.globalAlpha=1;
+  const pctCh=Math.round((end-start)/start*100);
+  lbl.innerHTML=ruin>0
+   ?'<b style="color:var(--dn)">💀 Compte vidé après '+ruin+' trades</b> · départ 1000, mise 10, payout '+S.payout+'%. Voilà ce que ferait l\'argent réel en suivant tous les signaux.'
+   :'Solde simulé : <b style="color:'+(up?'var(--up)':'var(--dn)')+'">'+Math.round(end)+'</b> · départ 1000, mise 10, payout '+S.payout+'% · '+(pctCh>=0?'+':'')+pctCh+'% sur '+seq.length+' trades (tous signaux).';}
 
 /* backtest */
 async function backtest(){
@@ -548,12 +568,13 @@ async function backtest(){
     m1=m1.filter(c=>c.t+60000<=now+1500);m5=m5.filter(c=>c.t+300000<=now+2000);
     if(m1.length<300){out.textContent='Pas assez d\'historique ('+m1.length+'). Marché fermé ?';return}
     btn.textContent='⚙ '+m1.length+' bougies…';await new Promise(r=>setTimeout(r,30));
-    const B={FORT:[0,0],MOYEN:[0,0],FAIBLE:[0,0]};let j=0;
+    const B={FORT:[0,0],MOYEN:[0,0],FAIBLE:[0,0]},seq=[];let j=0;
     for(let i=120;i<m1.length-1;i++){const w1=m1.slice(i-120,i+1),tt=w1[w1.length-1].t;while(j+1<m5.length&&m5[j+1].t+300000<=tt+1)j++;
-      const a=analyse(w1,m5.slice(Math.max(0,j-80),j+1));if(a.flat||!B[a.str])continue;const nx=m1[i+1];if(nx.c===nx.o)continue;((nx.c>nx.o)===(a.dir>0))?B[a.str][0]++:B[a.str][1]++}
+      const a=analyse(w1,m5.slice(Math.max(0,j-80),j+1));if(a.flat||!B[a.str])continue;const nx=m1[i+1];if(nx.c===nx.o)continue;const win=(nx.c>nx.o)===(a.dir>0);win?B[a.str][0]++:B[a.str][1]++;seq.push({w:win,s:a.str})}
     const pct=b=>{const n=b[0]+b[1];return n?Math.round(b[0]/n*100):null},cell=(id,b)=>{const p=pct(b),n=b[0]+b[1],el=$('bt-'+id);el.textContent=p===null?'—':p+'%';el.style.color=p===null?'var(--dim)':p>=52?'var(--up)':'var(--dn)';el.nextElementSibling.textContent=(id==='all'?'TOTAL':id)+(n?' ·'+n:'')};
     const tot=[B.FORT[0]+B.MOYEN[0]+B.FAIBLE[0],B.FORT[1]+B.MOYEN[1]+B.FAIBLE[1]];cell('all',tot);cell('FORT',B.FORT);cell('MOYEN',B.MOYEN);cell('FAIBLE',B.FAIBLE);$('bt-st').style.display='grid';
     S.bt[S.pair]={FORT:B.FORT,MOYEN:B.MOYEN,FAIBLE:B.FAIBLE,t:Date.now()};sv('ob_bt',JSON.stringify(S.bt));
+    drawEquity(seq);
     const best=Math.max(pct(B.FORT)??0,pct(B.MOYEN)??0);
     out.innerHTML=(best>=54?'✓ Une force dépasse 54 % sur cette période — à confirmer ailleurs avant de miser.':best>=52?'≈ Juste au seuil ('+best+'%). Fragile.':'✗ Aucune force &gt; 52 % ('+esc(S.pair)+'). Pas d\'avantage ici — c\'est la vérité.')+' Résultat propre à cette paire/période ; le passé ne garantit pas le futur.';
   }catch(e){out.textContent=/credits/i.test(e.message)?'Limite gratuite (8/min). Attends 1 min.':'Erreur : '+e.message}
