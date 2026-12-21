@@ -259,7 +259,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);back
 
 <div class="sheet" id="s-multi" onclick="if(event.target===this)closeS()"><div class="panel">
   <div class="ph"><b>Toutes les paires · meilleure config</b><div class="rnd" onclick="closeS()">✕</div></div>
-  <p class="hint" style="margin-top:0">Classement du moment sur les paires réelles. Rappel : ce n'est pas une garantie de gain — le backtest reste l'arbitre.</p>
+  <p class="hint" style="margin-top:0">Classement du moment sur les paires réelles. <b>✅</b> fiable · <b>⚠️</b> peu fiable · <b>ⓘ</b> backtest requis (selon ton payout). Rappel : pas une garantie de gain — le backtest reste l'arbitre.</p>
   <div id="multiout"><div class="hint">Appuie sur « 🔎 Toutes les paires ».</div></div>
 </div></div>
 
@@ -402,12 +402,11 @@ function startDur(sec){const b=$('durbar'),f=b.querySelector('i'),t=$('durtxt');
   let rem=sec;t.textContent='⏱ '+fmtDur(rem);
   S.durIv=setInterval(()=>{rem--;if(rem<=0){clearInterval(S.durIv);t.textContent='⏱ 0:00';setTimeout(stopDur,700);return}t.textContent='⏱ '+fmtDur(rem)},1000)}
 function setCard(id,txt,cls,ar){const v=$('c-'+id);v.textContent=txt;v.className='v '+cls;const a=$('a-'+id);a.className='ar '+cls;a.textContent=ar}
-function relText(a){const bt=S.bt[S.pair],be=10000/(100+S.payout);
-  if(!bt||!bt[a.str])return '<span class="rl-un">ⓘ Fiabilité inconnue — lance le backtest (☰) pour '+esc(S.pair)+'.</span>';
-  const w=bt[a.str][0],n=bt[a.str][0]+bt[a.str][1];
-  if(n<20)return '<span class="rl-un">Backtest : trop peu de cas ('+n+') pour la force '+a.str+'.</span>';
-  const rate=Math.round(w/n*100),ok=rate>=be;
-  return '<span class="'+(ok?'rl-ok':'rl-no')+'">'+(ok?'✅ FIABLE':'⚠️ PEU FIABLE')+' · histo '+rate+'% ('+n+' cas) · seuil '+be.toFixed(0)+'% @payout '+S.payout+'%</span>';}
+function relInfo(pair,str){const bt=S.bt[pair];if(!bt||!bt[str])return{s:'un',n:0};const w=bt[str][0],n=bt[str][0]+bt[str][1];if(n<20)return{s:'un',n};const rate=Math.round(w/n*100);return{s:rate>=10000/(100+S.payout)?'ok':'no',rate,n};}
+function relText(a){const be=10000/(100+S.payout),ri=relInfo(S.pair,a.str);
+  if(ri.s==='un')return '<span class="rl-un">ⓘ Fiabilité inconnue — lance le backtest (☰) pour '+esc(S.pair)+(ri.n?' (seulement '+ri.n+' cas)':'')+'.</span>';
+  const ok=ri.s==='ok';
+  return '<span class="'+(ok?'rl-ok':'rl-no')+'">'+(ok?'✅ FIABLE':'⚠️ PEU FIABLE')+' · histo '+ri.rate+'% ('+ri.n+' cas) · seuil '+be.toFixed(0)+'% @payout '+S.payout+'%</span>';}
 function fillPanel(a){
   $('conft').textContent=a.flat?'PLAT':a.str+' · '+a.score;
   const seg=a.flat?0:a.str==='FORT'?3:a.str==='MOYEN'?2:1;
@@ -436,7 +435,8 @@ async function scanAll(){
     out.innerHTML=sorted.map((r,idx)=>{
       if(r.err)return '<div class="li"><span class="p">'+r.fl+' '+esc(r.nm)+'</span><span class="rs">'+r.err+'</span></div>';
       const a=r.a,dir=a.flat?'·':a.dir>0?'CALL':'PUT',cls=a.flat?'':a.dir>0?'buy':'sell',tag=a.flat?'PLAT':a.str,star=(idx===0&&!a.flat&&a.str!=='FAIBLE')?'⭐ ':'';
-      return '<div class="li" onclick="goPair(\''+esc(r.nm)+'\')"><span class="d '+cls+'">'+dir+'</span><span class="p">'+star+r.fl+' '+esc(r.nm)+' · '+tag+' · '+(a.score||0)+'/100</span><span class="p" style="flex:none">›</span></div>';
+      const ri=a.flat?{s:''}:relInfo(r.nm,a.str),badge=ri.s==='ok'?'✅':ri.s==='no'?'⚠️':ri.s==='un'?'ⓘ':'';
+      return '<div class="li" onclick="goPair(\''+esc(r.nm)+'\')"><span class="d '+cls+'">'+dir+'</span><span class="p">'+star+r.fl+' '+esc(r.nm)+' · '+tag+' · '+(a.score||0)+'/100'+(ri.rate!=null?' · '+ri.rate+'%':'')+'</span><span class="p" style="flex:none;font-size:14px">'+badge+' ›</span></div>';
     }).join('')};
   for(let i=0;i<reals.length;i++){const p=reals[i];b.textContent='⚙ '+(i+1)+'/'+reals.length+'…';
     try{let cs=await tdFetch(p[2],'1min',120);const now=Date.now();cs=cs.filter(c=>c.t+60000<=now+1500);
