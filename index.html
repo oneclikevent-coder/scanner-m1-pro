@@ -435,7 +435,7 @@ function analyse(cs,cs5){const n=cs.length,cl=cs.map(x=>x.c),px=cl[n-1],A=atr(cs
   const score=Math.round(Math.max(bu,be)),gap=Math.abs(bu-be),patOk=!!(P&&P.d===dir),m5ok=m5===0||m5===dir,strong=AD>=22;
   const macdD=MH>0?1:MH<0?-1:0,m5align=m5===dir,trendAlign=trend===dir;
   // FORT = vraie tendance forte, tout aligné (M1+M5+MACD même sens, ADX élevé). La figure chandelier est un bonus, plus une obligation.
-  const fortOk=!flat&&m5align&&macdD===dir&&trendAlign&&AD>=28&&gap>=12;
+  const fortOk=!flat&&trendAlign&&macdD===dir&&(m5align||m5===0)&&AD>=22&&gap>=10;
   let str=flat?'PLAT':fortOk?'FORT':((patOk||score>=45)&&gap>=12&&m5ok)?'MOYEN':'FAIBLE';if(vsM5&&str==='FORT')str='MOYEN';
   // cohérence : ne pas entrer dans l'excès (acheter un sommet suracheté / vendre un creux survendu)
   const exhaust=(dir>0&&R>72&&px>=B.u)||(dir<0&&R<28&&px<=B.l);
