@@ -319,7 +319,8 @@ function analyse(cs,cs5){const n=cs.length,cl=cs.map(x=>x.c),px=cl[n-1],A=atr(cs
   if(P&&P.d!==trend&&!lvOk(P.d)){P.d>0?bu=Math.max(0,bu-10):be=Math.max(0,be-10)}
   let dir=bu>be?1:bu<be?-1:trend;const vsM5=m5!==0&&dir!==m5;if(vsM5){dir>0?bu=Math.max(0,bu-18):be=Math.max(0,be-18)}dir=bu>be?1:bu<be?-1:trend;
   const score=Math.round(Math.max(bu,be)),gap=Math.abs(bu-be),patOk=!!(P&&P.d===dir),m5ok=m5===0||m5===dir,strong=AD>=22;
-  let str=flat?'PLAT':(patOk&&score>=55&&gap>=20&&strong&&m5ok)?'FORT':((patOk||score>=45)&&gap>=12&&m5ok)?'MOYEN':'FAIBLE';if(vsM5&&str==='FORT')str='MOYEN';
+  const macdD=MH>0?1:MH<0?-1:0,m5align=m5===dir,fortOk=patOk&&score>=62&&gap>=28&&AD>=28&&m5align&&macdD===dir&&!flat;
+  let str=flat?'PLAT':fortOk?'FORT':((patOk||score>=45)&&gap>=12&&m5ok)?'MOYEN':'FAIBLE';if(vsM5&&str==='FORT')str='MOYEN';
   const ex=[];ex.push('ADX '+AD.toFixed(0));if(m5)ex.push(m5===dir?'M5 ✓':'contre M5 ✗');
   const emaD=trend, stD=K>55?1:K<45?-1:0, bbD=px>B.m?1:px<B.m?-1:0;
   const steps=[
