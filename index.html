@@ -179,9 +179,15 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);back
 .sel,.pair,.dur,.btn{transition:transform .12s,border-color .2s,background .2s}.sel:active,.pair:active,.dur:active,.btn:active{transform:scale(.98)}
 .nav button:active{transform:scale(.92)}
 .card{transition:transform .14s,box-shadow .2s}
+main{animation:appear .8s cubic-bezier(.2,.7,.3,1) both}
+@keyframes appear{from{opacity:0;transform:translateY(16px) scale(.992)}to{opacity:1;transform:none}}
+#dust{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+#dust span{position:absolute;bottom:-12px;width:3px;height:3px;border-radius:50%;background:radial-gradient(circle,#f0d890,rgba(231,200,121,0) 70%);opacity:0;animation-name:rise;animation-timing-function:linear;animation-iteration-count:infinite}
+@keyframes rise{0%{opacity:0;transform:translateY(0) scale(.8)}12%{opacity:.75}88%{opacity:.45}100%{opacity:0;transform:translateY(-102vh) scale(1.1)}}
 </style>
 </head>
 <body>
+<div id="dust" aria-hidden="true"><span style="left:9%;animation-duration:15s;animation-delay:0s"></span><span style="left:24%;animation-duration:19s;animation-delay:4s"></span><span style="left:41%;animation-duration:13s;animation-delay:2s"></span><span style="left:58%;animation-duration:21s;animation-delay:6s"></span><span style="left:73%;animation-duration:16s;animation-delay:1s"></span><span style="left:88%;animation-duration:18s;animation-delay:8s"></span></div>
 <div id="edge"></div>
 <div class="top">
   <div class="rnd" onclick="openS('profile')">☰</div>
