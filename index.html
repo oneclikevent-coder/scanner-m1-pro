@@ -124,6 +124,8 @@ main::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .scanbtn{width:100%;max-width:420px;margin-top:16px;padding:17px;border-radius:14px;border:1.5px solid var(--cy);background:linear-gradient(180deg,rgba(25,227,255,.18),rgba(25,227,255,.06));color:var(--cy);font-family:inherit;font-weight:800;font-size:16px;letter-spacing:4px;cursor:pointer;box-shadow:0 0 22px rgba(25,227,255,.3);transition:.15s}
 .scanbtn:active{transform:scale(.98);background:rgba(25,227,255,.3)}
 .m1cd{font-family:var(--mono);font-size:11px;letter-spacing:.5px;color:var(--cy);text-align:center;margin-top:7px;min-height:14px}
+.rel{font-family:var(--mono);font-size:11px;min-height:15px;margin-top:5px;text-align:center;padding:0 10px;line-height:1.4}
+.rel .rl-ok{color:var(--up)}.rel .rl-no{color:var(--dn)}.rel .rl-un{color:var(--dim)}
 .scanbtn[disabled]{opacity:.5;box-shadow:none}
 .src{width:100%;max-width:420px;margin-top:12px;padding:11px 13px;border-radius:12px;background:rgba(18,21,29,.62);border:1px solid var(--ln);font-size:11px;line-height:1.7;color:var(--dim)}
 .src .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
@@ -173,6 +175,7 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);back
   </div>
   <div class="verdict wait" id="verdict">EN ATTENTE</div>
   <div class="vsub" id="vsub">Choisis une paire et une durée, puis « Analyser »</div>
+  <div class="rel" id="rel"></div>
 
   <div class="chartcard"><div class="lbl">GRAPHIQUE M1 · BOUGIES RÉELLES</div><div class="pxl" id="pxl">—</div><canvas id="cv"></canvas><div class="dot" id="pxdot"></div><div id="durbar"><i></i></div><div id="durtxt"></div><div id="beam"></div></div>
 
@@ -227,6 +230,9 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);back
   <div class="hint" id="kinfo"></div>
   <button class="btn p" onclick="saveKey()">Sauvegarder</button>
   <button class="btn o" onclick="testKey()">Tester la clé</button>
+  <div class="lab" style="margin-top:16px">Payout du broker (%)</div>
+  <input id="payout" type="number" min="10" max="99" placeholder="90" onchange="savePayout()" inputmode="numeric">
+  <p class="hint">Sert à juger si un signal est <b>rentable</b>. PO réel ≈ <b>59</b>, OTC ≈ <b>92</b>. Seuil de rentabilité = 100 ÷ (100 + payout).</p>
   <div class="lab" style="margin-top:16px">Mode automatique</div>
   <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--dim)"><input type="checkbox" id="auto" style="width:20px;height:20px;margin:0" onchange="toggleAuto()"> Analyser tout seul à chaque bougie M1</label>
   <button class="btn d" style="margin-top:16px" onclick="clearKey()">Effacer la clé</button>
@@ -266,15 +272,17 @@ const PAIRS=[
  ['USD/CAD (OTC)','🇨🇦','USD/CAD',true],['EUR/JPY (OTC)','🇪🇺','EUR/JPY',true],['GBP/JPY (OTC)','🇬🇧','GBP/JPY',true],['NZD/USD (OTC)','🇳🇿','NZD/USD',true]];
 const DUR=[['5 sec',5],['15 sec',15],['30 sec',30],['1 min',60],['3 min',180],['5 min',300]];
 const $=id=>document.getElementById(id);
-const S={pair:'EUR/USD',fl:'🇪🇺',sym:'EUR/USD',otc:false,dur:60,key:'',auto:false,autoM:-1,busy:false,cache:{},cache5:{},tradeLog:[],last:null,fake:true,cs:[],cs5:[]};
+const S={pair:'EUR/USD',fl:'🇪🇺',sym:'EUR/USD',otc:false,dur:60,key:'',auto:false,autoM:-1,busy:false,cache:{},cache5:{},tradeLog:[],last:null,fake:true,cs:[],cs5:[],payout:90,bt:{}};
 function ld(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}
 function sv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-function load(){S.key=ld('ob_key','');S.auto=+ld('ob_auto',0)!==0;S.dur=+ld('ob_dur',60);S.pair=ld('ob_pair','EUR/USD');const f=PAIRS.find(p=>p[0]===S.pair)||PAIRS[0];S.pair=f[0];S.fl=f[1];S.sym=f[2];S.otc=f[3];try{S.tradeLog=JSON.parse(ld('ob_log','[]'))||[]}catch(e){S.tradeLog=[]}}
+function load(){S.key=ld('ob_key','');S.auto=+ld('ob_auto',0)!==0;S.dur=+ld('ob_dur',60);S.pair=ld('ob_pair','EUR/USD');const f=PAIRS.find(p=>p[0]===S.pair)||PAIRS[0];S.pair=f[0];S.fl=f[1];S.sym=f[2];S.otc=f[3];try{S.tradeLog=JSON.parse(ld('ob_log','[]'))||[]}catch(e){S.tradeLog=[]}
+  S.payout=+ld('ob_payout',90)||90;try{S.bt=JSON.parse(ld('ob_bt','{}'))||{}}catch(e){S.bt={}}}
 function saveLog(){sv('ob_log',JSON.stringify(S.tradeLog.slice(0,300)))}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
 /* sheets */
-function openS(n){$('s-'+n).classList.add('open');if(n==='set'){$('k').value=S.key;$('auto').checked=S.auto;setChip()}}
+function openS(n){$('s-'+n).classList.add('open');if(n==='set'){$('k').value=S.key;$('auto').checked=S.auto;$('payout').value=S.payout;setChip()}}
+function savePayout(){S.payout=Math.max(10,Math.min(99,Math.round(+$('payout').value||90)));sv('ob_payout',S.payout);$('payout').value=S.payout}
 function closeS(){document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open'))}
 
 /* données */
@@ -394,6 +402,12 @@ function startDur(sec){const b=$('durbar'),f=b.querySelector('i'),t=$('durtxt');
   let rem=sec;t.textContent='⏱ '+fmtDur(rem);
   S.durIv=setInterval(()=>{rem--;if(rem<=0){clearInterval(S.durIv);t.textContent='⏱ 0:00';setTimeout(stopDur,700);return}t.textContent='⏱ '+fmtDur(rem)},1000)}
 function setCard(id,txt,cls,ar){const v=$('c-'+id);v.textContent=txt;v.className='v '+cls;const a=$('a-'+id);a.className='ar '+cls;a.textContent=ar}
+function relText(a){const bt=S.bt[S.pair],be=10000/(100+S.payout);
+  if(!bt||!bt[a.str])return '<span class="rl-un">ⓘ Fiabilité inconnue — lance le backtest (☰) pour '+esc(S.pair)+'.</span>';
+  const w=bt[a.str][0],n=bt[a.str][0]+bt[a.str][1];
+  if(n<20)return '<span class="rl-un">Backtest : trop peu de cas ('+n+') pour la force '+a.str+'.</span>';
+  const rate=Math.round(w/n*100),ok=rate>=be;
+  return '<span class="'+(ok?'rl-ok':'rl-no')+'">'+(ok?'✅ FIABLE':'⚠️ PEU FIABLE')+' · histo '+rate+'% ('+n+' cas) · seuil '+be.toFixed(0)+'% @payout '+S.payout+'%</span>';}
 function fillPanel(a){
   $('conft').textContent=a.flat?'PLAT':a.str+' · '+a.score;
   const seg=a.flat?0:a.str==='FORT'?3:a.str==='MOYEN'?2:1;
@@ -475,7 +489,7 @@ async function revealSteps(a){const box=$('steps');box.innerHTML='';box.classLis
 async function scan(){
   if(S.busy)return;S.busy=true;const st=$('status'),ns=$('navscan'),sb=$('scanbtn');ns.style.opacity=.5;if(sb){sb.disabled=true;sb.textContent='⚙ ANALYSE…'}
   const g=$('gem'),vd=$('verdict'),vs=$('vsub');g.className='gem run';$('steps').classList.remove('show');$('steps').innerHTML='';
-  vd.className='verdict wait';vd.textContent='ANALYSE…';vs.textContent='Analyse approfondie en cours';$('beam').classList.add('on');stopDur();S.entry=null;
+  vd.className='verdict wait';vd.textContent='ANALYSE…';vs.textContent='Analyse approfondie en cours';$('beam').classList.add('on');stopDur();S.entry=null;$('rel').innerHTML='';
   try{
     for(let i=0;i<3;i++){st.className='status go';st.textContent=STEP_MSG[i];tick(440);await sleep(460)}
     const {cs,cs5,fake}=await getCandles(S.sym);S.cs=cs;S.cs5=cs5;S.fake=fake;setChip();
@@ -501,7 +515,7 @@ async function scan(){
       S.entry={dir:a.dir};if(!fake)drawChart(cs);
       const e=$('edge');e.className=buy?'buy':'sell';void e.offsetWidth;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1000);
       try{navigator.vibrate&&navigator.vibrate(buy?[50,40,50,40,180]:[260,70,140])}catch(_){}
-      vs.textContent=a.str+(a.str==='FAIBLE'?' · ne pas entrer':'')+(S.otc?' · ⚠ réf. marché réel, l\'OTC peut différer':'');
+      vs.textContent=a.str+(a.str==='FAIBLE'?' · ne pas entrer':'')+(S.otc?' · ⚠ réf. marché réel, l\'OTC peut différer':'');$('rel').innerHTML=relText(a);
       st.className='status '+(buy?'buy':'sell');st.textContent=(buy?'ACHAT (CALL)':'VENTE (PUT)')+' — '+a.str;
       $('why').textContent=a.why.join(' · ');
       const t0=sec<=20?cur:cur+60000;S.last={t0,dir:a.dir,str:a.str};
@@ -527,6 +541,7 @@ async function backtest(){
       const a=analyse(w1,m5.slice(Math.max(0,j-80),j+1));if(a.flat||!B[a.str])continue;const nx=m1[i+1];if(nx.c===nx.o)continue;((nx.c>nx.o)===(a.dir>0))?B[a.str][0]++:B[a.str][1]++}
     const pct=b=>{const n=b[0]+b[1];return n?Math.round(b[0]/n*100):null},cell=(id,b)=>{const p=pct(b),n=b[0]+b[1],el=$('bt-'+id);el.textContent=p===null?'—':p+'%';el.style.color=p===null?'var(--dim)':p>=52?'var(--up)':'var(--dn)';el.nextElementSibling.textContent=(id==='all'?'TOTAL':id)+(n?' ·'+n:'')};
     const tot=[B.FORT[0]+B.MOYEN[0]+B.FAIBLE[0],B.FORT[1]+B.MOYEN[1]+B.FAIBLE[1]];cell('all',tot);cell('FORT',B.FORT);cell('MOYEN',B.MOYEN);cell('FAIBLE',B.FAIBLE);$('bt-st').style.display='grid';
+    S.bt[S.pair]={FORT:B.FORT,MOYEN:B.MOYEN,FAIBLE:B.FAIBLE,t:Date.now()};sv('ob_bt',JSON.stringify(S.bt));
     const best=Math.max(pct(B.FORT)??0,pct(B.MOYEN)??0);
     out.innerHTML=(best>=54?'✓ Une force dépasse 54 % sur cette période — à confirmer ailleurs avant de miser.':best>=52?'≈ Juste au seuil ('+best+'%). Fragile.':'✗ Aucune force &gt; 52 % ('+esc(S.pair)+'). Pas d\'avantage ici — c\'est la vérité.')+' Résultat propre à cette paire/période ; le passé ne garantit pas le futur.';
   }catch(e){out.textContent=/credits/i.test(e.message)?'Limite gratuite (8/min). Attends 1 min.':'Erreur : '+e.message}
