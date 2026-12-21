@@ -168,6 +168,17 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);back
 .sessbar.on{background:rgba(63,191,127,.1);border-color:rgba(63,191,127,.32);color:#7fe0b0}
 .sessbar.calm{background:rgba(240,195,87,.1);border-color:rgba(240,195,87,.35);color:#f0c57d}
 .sessbar.off{background:rgba(255,93,115,.1);border-color:rgba(255,93,115,.35);color:#ff9aa8}
+/* ====== vie au repos : élégance, sans toucher aux chiffres ====== */
+.gem:not(.run):not(.buy):not(.sell) svg{animation:breathe 4.6s ease-in-out infinite}
+@keyframes breathe{0%,100%{filter:drop-shadow(0 0 22px rgba(227,192,106,.3))}50%{filter:drop-shadow(0 0 44px rgba(227,192,106,.62))}}
+.verdict.wait{animation:waitpulse 2.6s ease-in-out infinite}
+@keyframes waitpulse{0%,100%{opacity:.6}50%{opacity:1}}
+.ttl b{animation:titleglow 3.9s ease-in-out infinite}
+@keyframes titleglow{0%,100%{text-shadow:0 0 10px rgba(227,192,106,.5)}50%{text-shadow:0 0 18px rgba(227,192,106,.95),0 0 30px rgba(227,192,106,.4)}}
+.scanbtn{transition:transform .12s,box-shadow .2s}.scanbtn:active{transform:scale(.97)}
+.sel,.pair,.dur,.btn{transition:transform .12s,border-color .2s,background .2s}.sel:active,.pair:active,.dur:active,.btn:active{transform:scale(.98)}
+.nav button:active{transform:scale(.92)}
+.card{transition:transform .14s,box-shadow .2s}
 </style>
 </head>
 <body>
