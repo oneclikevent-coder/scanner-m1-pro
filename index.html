@@ -100,11 +100,11 @@ main::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .gem.buy svg{filter:drop-shadow(0 0 46px rgba(45,255,160,.75))}.gem.sell svg{filter:drop-shadow(0 0 46px rgba(255,77,106,.75))}
 .gem::before{content:"";position:absolute;inset:14px;border-radius:50%;background:conic-gradient(from 0deg,transparent,rgba(227,192,106,.25),transparent 60%);opacity:0;transition:.3s}
 .gem.run::before{opacity:1;animation:spin 1.6s linear infinite}
-.verdict{font-size:42px;letter-spacing:7px;transition:.2s}
+.verdict{font-size:42px;letter-spacing:7px;transition:.2s;position:relative}
 .verdict.buy{color:#5fffbe;text-shadow:0 0 18px rgba(45,255,160,.95),0 0 40px rgba(45,255,160,.5),0 0 60px rgba(231,200,121,.6),0 0 100px rgba(231,200,121,.35);animation:vglow 1.2s ease-in-out infinite alternate}
 .verdict.sell{color:#ff7a92;text-shadow:0 0 18px rgba(255,77,106,.95),0 0 40px rgba(255,77,106,.5),0 0 60px rgba(231,200,121,.6),0 0 100px rgba(231,200,121,.35);animation:vglow 1.2s ease-in-out infinite alternate}
 .verdict.buy,.verdict.sell{height:auto;padding:6px 24px;border-radius:40px;border:1.5px solid rgba(231,200,121,.55);box-shadow:0 0 22px rgba(231,200,121,.35),inset 0 0 18px rgba(231,200,121,.12);background:radial-gradient(60% 120% at 50% 50%,rgba(231,200,121,.08),transparent 70%)}
-@keyframes vglow{to{filter:brightness(1.35) saturate(1.2)}}
+@keyframes vglow{0%{filter:brightness(1) saturate(1);box-shadow:0 0 18px rgba(231,200,121,.3),inset 0 0 14px rgba(231,200,121,.1)}100%{filter:brightness(1.45) saturate(1.3);box-shadow:0 0 40px rgba(231,200,121,.75),0 0 70px rgba(231,200,121,.35),inset 0 0 24px rgba(231,200,121,.22)}}
 .status.buy{box-shadow:0 0 26px rgba(45,255,160,.28)}.status.sell{box-shadow:0 0 26px rgba(255,77,106,.28)}.status.go{box-shadow:0 0 22px rgba(227,192,106,.25)}
 .nav{box-shadow:0 -1px 24px rgba(227,192,106,.1)}
 .nav button.main{text-shadow:0 0 12px rgba(227,192,106,.7)}
@@ -119,7 +119,9 @@ main::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 #edge.buy{box-shadow:inset 0 0 150px 34px rgba(45,255,160,.6),inset 0 0 40px 6px rgba(45,255,160,.5)}
 #edge.sell{box-shadow:inset 0 0 150px 34px rgba(255,77,106,.6),inset 0 0 40px 6px rgba(255,77,106,.5)}
 @keyframes edgef{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
-.verdict.big{animation:vbig .6s cubic-bezier(.2,1.5,.4,1)}@keyframes vbig{0%{transform:scale(.3);opacity:0;filter:blur(8px)}60%{transform:scale(1.22)}100%{transform:none;opacity:1;filter:none}}
+.verdict.big{animation:vbig .8s cubic-bezier(.2,1.5,.4,1)}@keyframes vbig{0%{transform:scale(.2) rotate(-7deg);opacity:0;filter:blur(10px)}40%{transform:scale(1.38) rotate(3deg);opacity:1;filter:blur(0)}62%{transform:scale(.92) rotate(-1.5deg)}80%{transform:scale(1.06) rotate(.5deg)}100%{transform:none}}
+.verdict.big::after{content:"";position:absolute;inset:-8px;border-radius:46px;border:2.5px solid rgba(231,200,121,.95);box-shadow:0 0 34px rgba(231,200,121,.8),inset 0 0 20px rgba(231,200,121,.4);pointer-events:none;animation:vring .8s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes vring{0%{transform:scale(.55);opacity:1}70%{opacity:.5}100%{transform:scale(1.9);opacity:0}}
 .entry{width:100%;max-width:420px;margin-top:10px;text-align:center;font-size:13px;font-weight:700;color:var(--dim)}
 .entry.ok{color:var(--up)}.entry.wait{color:var(--am)}
 .scanbtn{width:100%;max-width:420px;margin-top:16px;padding:17px;border-radius:14px;border:1.5px solid var(--cy);background:linear-gradient(180deg,rgba(227,192,106,.18),rgba(227,192,106,.06));color:var(--cy);font-family:inherit;font-weight:800;font-size:16px;letter-spacing:4px;cursor:pointer;box-shadow:0 0 22px rgba(227,192,106,.3);transition:.15s}
@@ -527,7 +529,7 @@ async function scan(){
       st.className='status go';st.textContent='Analyse approfondie…';await revealSteps(a);fillPanel(a);
       st.textContent='Décision finale…';await sleep(700);$('progwrap').style.display='none';
       const buy=a.dir>0;g.className='gem '+(buy?'buy':'sell')+' flash';setTimeout(()=>g.classList.remove('flash'),950);
-      vd.className='verdict big '+(buy?'buy':'sell');vd.textContent=buy?'▲ CALL':'▼ PUT';setTimeout(()=>vd.classList.remove('big'),650);
+      vd.className='verdict big '+(buy?'buy':'sell');vd.textContent=buy?'▲ CALL':'▼ PUT';setTimeout(()=>vd.classList.remove('big'),820);
       if(a.str!=='FAIBLE')startDur(S.dur);
       S.entry={dir:a.dir};if(!fake)drawChart(cs);
       const e=$('edge');e.className=buy?'buy':'sell';void e.offsetWidth;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1000);
