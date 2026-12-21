@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chez Mariam · Restaurant</title>
+<style>
+:root{--bg:#1a120b;--card:#241812;--ln:rgba(224,178,110,.18);--tx:#f6ecdd;--dim:#b9a88f;--or:#e0a95e;--or2:#f0c57d;--gr:#3fbf7f}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{max-width:100vw;overflow-x:hidden}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5;padding-bottom:84px}
+img{max-width:100%;display:block}
+.bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:max(10px,env(safe-area-inset-top)) 16px 10px;background:rgba(26,18,11,.86);backdrop-filter:blur(12px);border-bottom:1px solid var(--ln)}
+.bar b{font-size:16px;letter-spacing:.3px}
+.bar .call{background:var(--gr);color:#042a16;font-weight:700;font-size:13px;padding:9px 14px;border-radius:40px;text-decoration:none;white-space:nowrap}
+.hero{position:relative;min-height:62vh;display:flex;flex-direction:column;justify-content:flex-end;padding:26px 20px 30px;
+  background:radial-gradient(120% 90% at 50% 0%,rgba(224,169,94,.28),transparent 60%),linear-gradient(180deg,#2a1b10,#1a120b)}
+.hero::before{content:"🍲";position:absolute;top:8%;left:50%;transform:translateX(-50%);font-size:92px;filter:drop-shadow(0 8px 24px rgba(0,0,0,.5));opacity:.95}
+.hero .eyebrow{color:var(--or2);font-size:12px;letter-spacing:3px;text-transform:uppercase;font-weight:700;margin-bottom:8px}
+.hero h1{font-size:40px;line-height:1.05;font-weight:800;letter-spacing:-.5px}
+.hero p{color:var(--dim);margin-top:10px;font-size:15px;max-width:30ch}
+.stars{margin-top:14px;color:var(--or2);font-size:15px;letter-spacing:2px}
+.stars span{color:var(--dim);letter-spacing:0;font-size:13px;margin-left:6px}
+.wrap{padding:28px 20px;max-width:560px;margin:0 auto}
+.sec-t{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--or);font-weight:700;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:16px 18px;margin-bottom:12px}
+.mi{display:flex;align-items:baseline;gap:12px}
+.mi .nm{font-weight:700;font-size:16px}
+.mi .dot{flex:1;border-bottom:1px dotted rgba(224,178,110,.35);transform:translateY(-4px)}
+.mi .pr{font-family:ui-monospace,Menlo,monospace;color:var(--or2);font-weight:700;font-size:16px;white-space:nowrap}
+.mi small{display:block;color:var(--dim);font-size:13px;font-weight:400;margin-top:3px}
+.mi+.mi{margin-top:16px}
+.hours{display:grid;grid-template-columns:1fr auto;gap:8px 12px;font-size:15px}
+.hours .d{color:var(--dim)}.hours .h{font-family:ui-monospace,Menlo,monospace}
+.hours .closed{color:#e0725a}
+.rev p{font-size:15px;font-style:italic}.rev .by{color:var(--or2);font-size:13px;font-style:normal;margin-top:8px;font-weight:600}
+.map{height:150px;border-radius:16px;border:1px solid var(--ln);background:
+  repeating-linear-gradient(45deg,#241812,#241812 16px,#2b1d14 16px,#2b1d14 32px);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;color:var(--dim);font-size:14px;text-align:center}
+.map b{color:var(--tx);font-size:16px}
+.info{display:flex;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--ln);font-size:15px}
+.info:last-child{border:0}.info .ic{font-size:20px;width:26px;text-align:center}
+.info a{color:var(--or2);text-decoration:none}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(26,18,11,.92);backdrop-filter:blur(12px);border-top:1px solid var(--ln)}
+.dock a{flex:1;text-align:center;padding:14px 6px;border-radius:14px;font-weight:700;font-size:14px;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px}
+.dock .p{background:linear-gradient(180deg,var(--or2),var(--or));color:#2a1800}
+.dock .s{background:var(--card);border:1px solid var(--ln);color:var(--tx)}
+.dock .w{background:var(--gr);color:#042a16}
+.foot{text-align:center;color:var(--dim);font-size:12px;padding:10px 20px 30px}
+.note{background:rgba(224,169,94,.1);border:1px dashed var(--or);border-radius:12px;padding:12px 14px;margin:0 20px 10px;font-size:12.5px;color:var(--or2)}
+</style>
+</head>
+<body>
+
+<div class="note">💡 <b>Modèle de démonstration.</b> Remplace le nom, les plats, les prix, l'adresse et le numéro par ceux du vrai commerce. (Visible par toi — à retirer avant de livrer.)</div>
+
+<div class="bar">
+  <b>🍲 Chez Mariam</b>
+  <a class="call" href="tel:+00000000000">📞 Appeler</a>
+</div>
+
+<header class="hero">
+  <div class="eyebrow">Cuisine maison</div>
+  <h1>Chez Mariam</h1>
+  <p>Plats traditionnels préparés chaque jour avec des produits frais. À emporter ou sur place.</p>
+  <div class="stars">★★★★★ <span>4,8 · 126 avis</span></div>
+</header>
+
+<div class="wrap">
+
+  <section>
+    <div class="sec-t">Notre carte</div>
+    <div class="card">
+      <div class="mi"><span class="nm">Thieboudienne</span><span class="dot"></span><span class="pr">2 500</span></div>
+      <small style="color:var(--dim);margin-top:-10px;margin-bottom:6px">Riz au poisson, légumes du jour</small>
+      <div class="mi"><span class="nm">Poulet Yassa</span><span class="dot"></span><span class="pr">2 000</span></div>
+      <div class="mi"><span class="nm">Mafé bœuf</span><span class="dot"></span><span class="pr">2 200</span></div>
+      <div class="mi"><span class="nm">Attiéké poisson</span><span class="dot"></span><span class="pr">1 800</span></div>
+      <div class="mi"><span class="nm">Jus de bissap / gingembre</span><span class="dot"></span><span class="pr">500</span></div>
+    </div>
+    <p style="color:var(--dim);font-size:13px;text-align:center">Prix en FCFA · carte complète sur place</p>
+  </section>
+
+  <section style="margin-top:14px">
+    <div class="sec-t">Horaires</div>
+    <div class="card hours">
+      <div class="d">Lundi – Vendredi</div><div class="h">11:00 – 22:00</div>
+      <div class="d">Samedi</div><div class="h">11:00 – 23:00</div>
+      <div class="d">Dimanche</div><div class="h closed">Fermé</div>
+    </div>
+  </section>
+
+  <section style="margin-top:14px">
+    <div class="sec-t">Ce que disent les clients</div>
+    <div class="card rev"><p>« Le meilleur thieb du quartier, service rapide et portions généreuses. »</p><div class="by">— Awa D. <span style="color:var(--dim)">(exemple à remplacer)</span></div></div>
+    <div class="card rev"><p>« Toujours frais, toujours bon. J'y vais chaque semaine. »</p><div class="by">— Omar S. <span style="color:var(--dim)">(exemple à remplacer)</span></div></div>
+  </section>
+
+  <section style="margin-top:14px">
+    <div class="sec-t">Nous trouver</div>
+    <a href="https://maps.google.com/?q=restaurant" style="text-decoration:none">
+      <div class="map"><b>📍 Voir l'itinéraire</b>Appuie pour ouvrir dans Google Maps</div>
+    </a>
+    <div class="card" style="margin-top:12px">
+      <div class="info"><span class="ic">📍</span><span>Rue 12, Quartier Centre, Ville</span></div>
+      <div class="info"><span class="ic">📞</span><a href="tel:+00000000000">+000 00 000 00 00</a></div>
+      <div class="info"><span class="ic">💬</span><a href="https://wa.me/00000000000">WhatsApp — commander / réserver</a></div>
+      <div class="info"><span class="ic">🕑</span><span>Livraison possible dans un rayon de 5 km</span></div>
+    </div>
+  </section>
+
+</div>
+
+<div class="dock">
+  <a class="s" href="https://maps.google.com/?q=restaurant">🧭 Itinéraire</a>
+  <a class="w" href="https://wa.me/00000000000">💬 Réserver</a>
+  <a class="p" href="tel:+00000000000">📞 Appeler</a>
+</div>
+
+<div class="foot">Chez Mariam · Cuisine maison — page vitrine créée pour le commerce.</div>
+
+</body>
+</html>
