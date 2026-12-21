@@ -249,6 +249,9 @@ input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--ln);back
   <p class="hint">Sert à juger si un signal est <b>rentable</b>. PO réel ≈ <b>59</b>, OTC ≈ <b>92</b>. Seuil de rentabilité = 100 ÷ (100 + payout).</p>
   <div class="lab" style="margin-top:16px">Mode automatique</div>
   <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--dim)"><input type="checkbox" id="auto" style="width:20px;height:20px;margin:0" onchange="toggleAuto()"> Analyser tout seul à chaque bougie M1</label>
+  <div class="lab" style="margin-top:16px">🛡️ Mode Machine <span style="color:var(--dim);text-transform:none;letter-spacing:0">· discipline stricte</span></div>
+  <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--dim)"><input type="checkbox" id="machine" style="width:20px;height:20px;margin:0" onchange="toggleMachine()"> N'autoriser l'entrée que si l'edge est <b style="color:var(--gold)">prouvé</b> (FORT + backtest stable hors-échantillon ≥ seuil payout). Sinon « NE TRADE PAS ».</label>
+  <p class="hint">La seule « machine rentable » honnête : elle refuse presque tout pour protéger ton compte. Sur OTC elle dira toujours non (prix fabriqués par le broker). Lance d'abord le backtest (☰) sur la paire.</p>
   <button class="btn d" style="margin-top:16px" onclick="clearKey()">Effacer la clé</button>
   <p class="hint">Clé gratuite sur twelvedata.com → API Keys. Elle reste sur ton téléphone. Garde l'écran allumé pour le mode auto.</p>
 </div></div>
@@ -315,18 +318,30 @@ const PAIRS=[
  ['USD/CAD (OTC)','🇨🇦','USD/CAD',true],['EUR/JPY (OTC)','🇪🇺','EUR/JPY',true],['GBP/JPY (OTC)','🇬🇧','GBP/JPY',true],['NZD/USD (OTC)','🇳🇿','NZD/USD',true]];
 const DUR=[['5 sec',5],['15 sec',15],['30 sec',30],['1 min',60],['3 min',180],['5 min',300]];
 const $=id=>document.getElementById(id);
-const S={pair:'EUR/USD',fl:'🇪🇺',sym:'EUR/USD',otc:false,dur:60,key:'',auto:false,autoM:-1,busy:false,cache:{},cache5:{},tradeLog:[],last:null,fake:true,cs:[],cs5:[],payout:90,bt:{},swarm:{seq:[],pay:92,stake:250}};
+const S={pair:'EUR/USD',fl:'🇪🇺',sym:'EUR/USD',otc:false,dur:60,key:'',auto:false,autoM:-1,busy:false,cache:{},cache5:{},tradeLog:[],last:null,fake:true,cs:[],cs5:[],payout:90,bt:{},swarm:{seq:[],pay:92,stake:250},machine:false};
 function ld(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}
 function sv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function load(){S.key=ld('ob_key','');S.auto=+ld('ob_auto',0)!==0;S.dur=+ld('ob_dur',60);S.pair=ld('ob_pair','EUR/USD');const f=PAIRS.find(p=>p[0]===S.pair)||PAIRS[0];S.pair=f[0];S.fl=f[1];S.sym=f[2];S.otc=f[3];try{S.tradeLog=JSON.parse(ld('ob_log','[]'))||[]}catch(e){S.tradeLog=[]}
   S.payout=+ld('ob_payout',90)||90;try{S.bt=JSON.parse(ld('ob_bt','{}'))||{}}catch(e){S.bt={}}
-  try{const sw=JSON.parse(ld('ob_swarm','null'));if(sw&&Array.isArray(sw.seq))S.swarm={seq:sw.seq,pay:+sw.pay||92,stake:+sw.stake||250}}catch(e){}}
+  try{const sw=JSON.parse(ld('ob_swarm','null'));if(sw&&Array.isArray(sw.seq))S.swarm={seq:sw.seq,pay:+sw.pay||92,stake:+sw.stake||250}}catch(e){}
+  S.machine=+ld('ob_machine',0)!==0;}
 function saveSwarm(){sv('ob_swarm',JSON.stringify(S.swarm))}
 function saveLog(){sv('ob_log',JSON.stringify(S.tradeLog.slice(0,300)))}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
 /* sheets */
-function openS(n){$('s-'+n).classList.add('open');if(n==='set'){$('k').value=S.key;$('auto').checked=S.auto;$('payout').value=S.payout;setChip()}if(n==='swarm'){$('sw-pay').value=S.swarm.pay;$('sw-stake').value=S.swarm.stake;renderSwarm()}}
+function openS(n){$('s-'+n).classList.add('open');if(n==='set'){$('k').value=S.key;$('auto').checked=S.auto;$('machine').checked=S.machine;$('payout').value=S.payout;setChip()}if(n==='swarm'){$('sw-pay').value=S.swarm.pay;$('sw-stake').value=S.swarm.stake;renderSwarm()}}
+function toggleMachine(){S.machine=$('machine').checked;sv('ob_machine',S.machine?1:0);setChip()}
+function machineGate(a){
+  if(a.flat)return{go:false,why:'Marché plat — aucune structure exploitable. La machine attend.'};
+  if(a.str!=='FORT')return{go:false,why:'Signal '+a.str+' : la machine n\'entre que sur FORT (confluence maximale M1+M5).'};
+  if(S.otc)return{go:false,why:'Paire OTC : prix fabriqués par le broker, edge impossible à prouver. Jamais d\'entrée validée ici.'};
+  const ri=relInfo(S.pair,'FORT');
+  if(ri.s==='un')return{go:false,why:'Backtest absent ou trop court sur '+esc(S.pair)+' ('+(ri.n||0)+' cas FORT, il en faut 30+). Lance le backtest (☰).'};
+  if(ri.s==='unstable')return{go:false,why:'Edge instable : '+ri.rate+'% global mais tient sur une seule moitié ('+ri.r1+'% / '+ri.r2+'%). Non validé hors-échantillon.'};
+  if(ri.s==='no')return{go:false,why:'Pas d\'avantage prouvé : borne basse '+ri.lb+'% < seuil '+ri.be+'% (payout '+S.payout+'%).'};
+  return{go:true,why:'✅ Edge validé : FORT stable '+ri.rate+'% · borne '+ri.lb+'% ≥ seuil '+ri.be+'% · hors-échantillon OK · M5 aligné.'};
+}
 function swarmHit(win){S.swarm.seq.push(win?1:0);saveSwarm();renderSwarm();if(navigator.vibrate)navigator.vibrate(win?30:[20,40,20])}
 function swarmUndo(){if(S.swarm.seq.length){S.swarm.seq.pop();saveSwarm();renderSwarm()}}
 function swarmReset(){if(S.swarm.seq.length&&!confirm('Remettre le test à zéro ?'))return;S.swarm.seq=[];saveSwarm();renderSwarm()}
@@ -586,18 +601,29 @@ async function scan(){
     else if(a.flat){g.className='gem';await revealSteps(a);$('progwrap').style.display='none';fillPanel(a);vd.className='verdict wait';vd.textContent='PLAT';vs.textContent='Pas assez de mouvement (ADX faible). Change de paire.';st.className='status';st.textContent='Marché plat — ne pas trader.';$('entry').textContent=''}
     else{
       st.className='status go';st.textContent='Analyse approfondie…';await revealSteps(a);fillPanel(a);
-      st.textContent='Décision finale…';await sleep(700);$('progwrap').style.display='none';
+      st.textContent=S.machine?'Porte Machine…':'Décision finale…';await sleep(700);$('progwrap').style.display='none';
+      const gate=S.machine?machineGate(a):{go:true,why:''};
+      if(S.machine&&!gate.go){
+        g.className='gem';stopDur();
+        vd.className='verdict wait';vd.textContent='⛔ NE TRADE PAS';
+        vs.textContent='🛡️ Mode Machine · avantage non validé';
+        st.className='status';st.textContent='La machine protège ton compte : pas d\'entrée ici.';
+        $('rel').innerHTML=relText(a);$('why').textContent=gate.why;$('entry').textContent='';
+        S.last=null;S.entry=null;if(!fake)drawChart(cs);
+        try{navigator.vibrate&&navigator.vibrate(30)}catch(_){}
+      }else{
       const buy=a.dir>0;g.className='gem '+(buy?'buy':'sell')+' flash';setTimeout(()=>g.classList.remove('flash'),950);
       vd.className='verdict big '+(buy?'buy':'sell');vd.textContent=buy?'▲ CALL':'▼ PUT';setTimeout(()=>vd.classList.remove('big'),820);goldBurst();
       if(a.str!=='FAIBLE')startDur(S.dur);
       S.entry={dir:a.dir};if(!fake)drawChart(cs);
       const e=$('edge');e.className=buy?'buy':'sell';void e.offsetWidth;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1000);
       try{navigator.vibrate&&navigator.vibrate(buy?[50,40,50,40,180]:[260,70,140])}catch(_){}
-      vs.textContent=a.str+(a.str==='FAIBLE'?' · ne pas entrer':'')+(S.otc?' · ⚠ réf. marché réel, l\'OTC peut différer':'');$('rel').innerHTML=relText(a);
+      vs.textContent=(S.machine?'✅ ENTRER · edge validé · ':'')+a.str+(a.str==='FAIBLE'?' · ne pas entrer':'')+(S.otc?' · ⚠ réf. marché réel, l\'OTC peut différer':'');$('rel').innerHTML=relText(a);
       st.className='status '+(buy?'buy':'sell');st.textContent=(buy?'ACHAT (CALL)':'VENTE (PUT)')+' — '+a.str;
-      $('why').textContent=a.why.join(' · ');
+      $('why').textContent=S.machine?gate.why:a.why.join(' · ');
       const t0=sec<=20?cur:cur+60000;S.last={t0,dir:a.dir,str:a.str};
       if(!S.tradeLog.some(t=>t.pair===S.pair&&t.t0===t0)){S.tradeLog.unshift({id:Date.now(),pair:S.pair,dir:a.dir,score:a.score,str:a.str,t0,res:null});saveLog();renderLog();renderStats();renderFeed();if(a.str==='FORT')alarm();else if(a.str==='MOYEN')beep(a.dir)}
+      }
     }
     if(!fake)resolve(S.pair,cs);
   }catch(e){g.className='gem';st.className='status err';st.textContent=/credits/i.test(e.message)?'Limite gratuite (8/min). Attends 1 min.':/apikey/i.test(e.message)?'Clé refusée. Ouvre ⚙.':'Erreur : '+e.message}
@@ -683,7 +709,7 @@ function fmt(n){return String(Math.max(0,Math.ceil(n))).padStart(2,'0')}
 setInterval(()=>{
   const now=Date.now(),m=Math.floor(now/60000),sec=(now%60000)/1000;
   if(S.auto&&S.key&&!S.busy&&S.autoM!==m&&sec>=3){S.autoM=m;scan()}
-  const cd=Math.ceil((60000-(now%60000))/1000);$('m1cd').textContent='⏳ Prochaine bougie M1 : 0:'+String(cd).padStart(2,'0')+(S.auto?' · 🤖 auto actif':'');
+  const cd=Math.ceil((60000-(now%60000))/1000);$('m1cd').textContent='⏳ Prochaine bougie M1 : 0:'+String(cd).padStart(2,'0')+(S.auto?' · 🤖 auto actif':'')+(S.machine?' · 🛡️ Machine':'');
   const e=$('entry');if(!S.last){return}
   const toStart=(S.last.t0-now)/1000,end=(S.last.t0+(S.dur>60?S.dur:60)*1000-now)/1000;
   if(end<=0){e.className='entry';e.textContent='Terminé · voir le journal';S.last=null;return}
