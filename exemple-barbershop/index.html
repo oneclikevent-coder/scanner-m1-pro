@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fade &amp; Co · Barbershop</title>
+<style>
+:root{--bg:#0f1012;--card:#191b1f;--ln:rgba(214,178,94,.18);--tx:#f3f1ec;--dim:#9aa0a6;--ac:#d6b25e;--ac2:#f0d690;--gr:#3fbf7f}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{max-width:100vw;overflow-x:hidden}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5;padding-bottom:84px}
+.bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:max(10px,env(safe-area-inset-top)) 16px 10px;background:rgba(15,16,18,.86);backdrop-filter:blur(12px);border-bottom:1px solid var(--ln)}
+.bar b{font-size:16px;letter-spacing:1px;font-weight:800;text-transform:uppercase}
+.bar .cta{background:var(--ac);color:#201703;font-weight:800;font-size:13px;padding:9px 16px;border-radius:40px;text-decoration:none;white-space:nowrap}
+.hero{position:relative;min-height:58vh;display:flex;flex-direction:column;justify-content:flex-end;padding:26px 20px 30px;background:radial-gradient(130% 80% at 50% 0%,rgba(214,178,94,.26),transparent 60%),linear-gradient(180deg,#1a1c20,#0f1012)}
+.hero::before{content:"💈";position:absolute;top:8%;left:50%;transform:translateX(-50%);font-size:86px;filter:drop-shadow(0 8px 24px rgba(0,0,0,.55))}
+.hero .eyebrow{color:var(--ac2);font-size:12px;letter-spacing:4px;text-transform:uppercase;font-weight:800;margin-bottom:8px}
+.hero h1{font-size:42px;line-height:1.02;font-weight:800;letter-spacing:-.5px;text-transform:uppercase}
+.hero p{color:var(--dim);margin-top:12px;font-size:15px;max-width:30ch}
+.rating{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:14px}.rating b{color:var(--ac2)}
+.wrap{padding:22px 20px;max-width:620px;margin:0 auto}
+.sec-t{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--ac);font-weight:800;margin:24px 0 14px}
+.svc{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:15px 0;border-bottom:1px solid var(--ln)}
+.svc:last-child{border:0}
+.svc .l .n{font-weight:600;font-size:16px}.svc .l .d{color:var(--dim);font-size:13px;margin-top:2px}
+.svc .p{font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--ac2);font-size:17px;white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:4px 18px}
+.rev{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:16px 18px;margin-bottom:12px}
+.rev .st{color:var(--ac2);font-size:14px}.rev p{font-size:15px;font-style:italic;margin-top:6px}.rev .by{color:var(--dim);font-size:13px;margin-top:8px}
+.hours{display:grid;grid-template-columns:1fr auto;gap:9px 12px;font-size:15px;padding:14px 0}
+.hours .d{color:var(--dim)}.hours .h{font-family:ui-monospace,Menlo,monospace}.hours .closed{color:#e0725a}
+.info{display:flex;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--ln);font-size:15px}
+.info:last-child{border:0}.info .ic{font-size:20px;width:26px;text-align:center}.info a{color:var(--ac2);text-decoration:none}
+.map{height:150px;border-radius:16px;border:1px solid var(--ln);background:repeating-linear-gradient(45deg,#191b1f,#191b1f 16px,#1f2227 16px,#1f2227 32px);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;color:var(--dim);font-size:14px;text-align:center;text-decoration:none}
+.map b{color:var(--tx);font-size:16px}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(15,16,18,.92);backdrop-filter:blur(12px);border-top:1px solid var(--ln)}
+.dock a{flex:1;text-align:center;padding:14px 6px;border-radius:14px;font-weight:800;font-size:14px;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px}
+.dock .p{background:linear-gradient(180deg,var(--ac2),var(--ac));color:#201703}
+.dock .s{background:var(--card);border:1px solid var(--ln);color:var(--tx)}
+.dock .w{background:var(--gr);color:#042a16}
+.foot{text-align:center;color:var(--dim);font-size:12px;padding:12px 20px 30px}
+.note{background:rgba(214,178,94,.1);border:1px dashed var(--ac);border-radius:12px;padding:12px 14px;margin:0 20px 10px;font-size:12.5px;color:var(--ac2)}
+</style>
+</head>
+<body>
+
+<div class="note">💡 <b>Demo template.</b> Replace the name, services, prices, photos, address and phone with the real shop's details. (Remove this note before delivering.)</div>
+
+<div class="bar">
+  <b>💈 Fade &amp; Co</b>
+  <a class="cta" href="https://wa.me/00000000000">Book now</a>
+</div>
+
+<header class="hero">
+  <div class="eyebrow">Barbershop · Dublin</div>
+  <h1>Fade &amp; Co</h1>
+  <p>Premium cuts, skin fades &amp; beard work. Walk-ins welcome, booking preferred.</p>
+  <div class="rating">⭐⭐⭐⭐⭐ <b>4.9</b> <span style="color:var(--dim)">· 120+ reviews (example)</span></div>
+</header>
+
+<div class="wrap">
+
+  <section>
+    <div class="sec-t">Services &amp; prices</div>
+    <div class="card" style="padding:4px 18px">
+      <div class="svc"><div class="l"><div class="n">Haircut</div><div class="d">Classic cut &amp; style</div></div><div class="p">€18</div></div>
+      <div class="svc"><div class="l"><div class="n">Skin fade</div><div class="d">Sharp fade, any grade</div></div><div class="p">€22</div></div>
+      <div class="svc"><div class="l"><div class="n">Haircut + beard</div><div class="d">Full groom package</div></div><div class="p">€28</div></div>
+      <div class="svc"><div class="l"><div class="n">Beard trim</div><div class="d">Shape &amp; hot towel</div></div><div class="p">€12</div></div>
+      <div class="svc"><div class="l"><div class="n">Kids cut</div><div class="d">Under 12</div></div><div class="p">€14</div></div>
+      <div class="svc"><div class="l"><div class="n">Student cut</div><div class="d">Valid ID required</div></div><div class="p">€15</div></div>
+    </div>
+    <p style="color:var(--dim);font-size:13px;text-align:center;margin-top:12px">Cash &amp; card accepted · book on WhatsApp or call</p>
+  </section>
+
+  <section>
+    <div class="sec-t">What clients say</div>
+    <div class="rev"><div class="st">⭐⭐⭐⭐⭐</div><p>"Best fade in the city, always sharp and on time."</p><div class="by">— James K. <span>(example — replace)</span></div></div>
+    <div class="rev"><div class="st">⭐⭐⭐⭐⭐</div><p>"Great vibe, proper barbers. My go-to spot."</p><div class="by">— Daniel O. <span>(example — replace)</span></div></div>
+  </section>
+
+  <section>
+    <div class="sec-t">Opening hours</div>
+    <div class="card hours">
+      <div class="d">Mon – Fri</div><div class="h">09:00 – 19:00</div>
+      <div class="d">Saturday</div><div class="h">09:00 – 18:00</div>
+      <div class="d">Sunday</div><div class="h closed">Closed</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-t">Find us</div>
+    <a class="map" href="https://maps.google.com/?q=barbershop"><b>📍 Get directions</b>Tap to open in Google Maps</a>
+    <div class="card" style="margin-top:12px;padding:4px 18px">
+      <div class="info"><span class="ic">📍</span><span>12 Main Street, Dublin</span></div>
+      <div class="info"><span class="ic">📞</span><a href="tel:+353000000000">+353 00 000 0000</a></div>
+      <div class="info"><span class="ic">💬</span><a href="https://wa.me/00000000000">WhatsApp — book an appointment</a></div>
+      <div class="info"><span class="ic">📸</span><a href="https://instagram.com/">@fadeandco (Instagram)</a></div>
+    </div>
+  </section>
+
+</div>
+
+<div class="dock">
+  <a class="s" href="https://maps.google.com/?q=barbershop">🧭 Directions</a>
+  <a class="w" href="https://wa.me/00000000000">💬 Book</a>
+  <a class="p" href="tel:+353000000000">📞 Call</a>
+</div>
+
+<div class="foot">💈 Fade &amp; Co · Barbershop — one-page site built for local businesses.</div>
+
+</body>
+</html>
