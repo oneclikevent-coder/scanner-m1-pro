@@ -197,6 +197,10 @@ main{animation:appear .8s cubic-bezier(.2,.7,.3,1) both}
 .mind{font-size:12.5px;color:#c7cdd2;line-height:1.9}.mind b{font-family:ui-monospace,Menlo,monospace}
 .mind b.up{color:#2dffa0}.mind b.dn{color:#ff4d6a}.mind b.n{color:#8a9}
 .mrel{font-size:11.5px;color:var(--dim,#9aa);margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.06)}
+.mli.buy{border-left:3px solid rgba(45,255,160,.55)}.mli.sell{border-left:3px solid rgba(255,77,106,.55)}.mli.n{border-left:3px solid rgba(255,255,255,.12)}
+.mbar i{position:relative;overflow:hidden}
+.mbar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.38),transparent);transform:translateX(-120%);animation:shimmer 3s ease-in-out infinite}
+@keyframes shimmer{0%{transform:translateX(-120%)}55%,100%{transform:translateX(320%)}}
 </style>
 </head>
 <body>
@@ -459,7 +463,10 @@ function analyse(cs,cs5){const n=cs.length,cl=cs.map(x=>x.c),px=cl[n-1],A=atr(cs
   // cohérence : ne pas entrer dans l'excès (acheter un sommet suracheté / vendre un creux survendu)
   const exhaust=(dir>0&&R>72&&px>=B.u)||(dir<0&&R<28&&px<=B.l);
   if(exhaust&&(str==='FORT'||str==='MOYEN'))str=str==='FORT'?'MOYEN':'FAIBLE';
-  const ex=[];ex.push('ADX '+AD.toFixed(0));if(m5)ex.push(m5===dir?'M5 ✓':'contre M5 ✗');if(exhaust)ex.push('prudence : excès '+(dir>0?'haussier':'baissier'));
+  // garde-fou : bougie-choc anormale (pic de news) → mouvement imprévisible, on dégrade la force
+  const lastRng=cs[n-1].h-cs[n-1].l,spike=A>0&&lastRng>A*2.4;
+  if(spike&&(str==='FORT'||str==='MOYEN'))str=str==='FORT'?'MOYEN':'FAIBLE';
+  const ex=[];ex.push('ADX '+AD.toFixed(0));if(m5)ex.push(m5===dir?'M5 ✓':'contre M5 ✗');if(exhaust)ex.push('prudence : excès '+(dir>0?'haussier':'baissier'));if(spike)ex.push('bougie-choc ×'+(lastRng/A).toFixed(1)+' ATR (news ?) — risque de retournement');
   const emaD=trend, stD=K>55?1:K<45?-1:0, bbD=px>B.m?1:px<B.m?-1:0;
   const steps=[
     {l:'Tendance de fond M5',v:m5>0?'haussière':m5<0?'baissière':'plate',d:m5},
@@ -591,11 +598,13 @@ async function scanAll(){
       if(r.err)return '<div class="mli"><div class="mhd"><span class="mnm">'+r.fl+' '+esc(r.nm)+'</span><span class="rs">'+r.err+'</span></div></div>';
       const a=r.a,dir=a.flat?'ATTENDRE':a.dir>0?'CALL':'PUT',cls=a.flat?'n':a.dir>0?'buy':'sell',tag=a.flat?'PLAT':a.str,star=(idx===0&&!a.flat&&a.str!=='FAIBLE')?'⭐ ':'';
       const ri=a.flat?{s:''}:relInfo(r.nm,a.str),badge=ri.s==='ok'?'✅ fiable':ri.s==='unstable'?'🌀 instable':ri.s==='no'?'⚠️ peu fiable':ri.s==='un'?'ⓘ backtest requis':'';
-      const force=a.flat?0:a.score||0,bc=force>=62?'up':force>=45?'am':'dn';
+      const tier=a.flat?0:a.str==='FORT'?3:a.str==='MOYEN'?2:1;
+      const force=a.flat?6:tier===3?Math.min(95,80+(a.score||0)*0.15):tier===2?Math.min(72,52+(a.score||0)*0.18):Math.min(46,26+(a.score||0)*0.18);
+      const bc=tier===3?'up':tier===2?'am':'dn';
       const ar=d=>d>0?'<b class="up">▲</b>':d<0?'<b class="dn">▼</b>':'<b class="n">·</b>';
       const ind=a.flat?'<span class="n">marché plat — pas de lecture nette</span>':
         '🧭 '+ar(a.trendDir)+' tendance &nbsp; RSI <b>'+a.rsi+'</b> &nbsp; MACD '+ar(a.macdS)+' &nbsp; M5 '+(a.m5===0?'<b class="n">·</b>':a.m5===a.dir?'<b class="up">✓</b>':'<b class="dn">✗</b>')+' &nbsp; ADX <b>'+Math.round(a.adx)+'</b>';
-      return '<div class="mli" onclick="goPair(\''+esc(r.nm)+'\')">'+
+      return '<div class="mli '+cls+'" onclick="goPair(\''+esc(r.nm)+'\')">'+
         '<div class="mhd"><span class="d '+cls+'">'+dir+'</span><span class="mnm">'+star+r.fl+' '+esc(r.nm)+'</span><span class="mtag">'+tag+' ›</span></div>'+
         '<div class="mbar"><i class="'+bc+'" style="width:'+force+'%"></i></div>'+
         '<div class="mind">'+ind+'</div>'+
