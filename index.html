@@ -184,6 +184,19 @@ main{animation:appear .8s cubic-bezier(.2,.7,.3,1) both}
 #dust{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
 #dust span{position:absolute;bottom:-12px;width:3px;height:3px;border-radius:50%;background:radial-gradient(circle,#f0d890,rgba(231,200,121,0) 70%);opacity:0;animation-name:rise;animation-timing-function:linear;animation-iteration-count:infinite}
 @keyframes rise{0%{opacity:0;transform:translateY(0) scale(.8)}12%{opacity:.75}88%{opacity:.45}100%{opacity:0;transform:translateY(-102vh) scale(1.1)}}
+.mli{background:var(--card,#15161a);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:12px 14px;margin-bottom:10px;cursor:pointer;transition:transform .12s,border-color .2s}
+.mli:active{transform:scale(.99)}.mli:hover{border-color:rgba(227,192,106,.3)}
+.mhd{display:flex;align-items:center;gap:10px}
+.mhd .d{font-size:12px;font-weight:800;padding:3px 9px;border-radius:7px;letter-spacing:.5px;flex:none}
+.mhd .d.buy{background:rgba(45,255,160,.14);color:#2dffa0}.mhd .d.sell{background:rgba(255,77,106,.14);color:#ff4d6a}.mhd .d.n{background:rgba(255,255,255,.07);color:#8a9}
+.mnm{flex:1;font-weight:600;font-size:14.5px}
+.mtag{color:var(--dim,#9aa);font-size:12px;letter-spacing:1px;font-weight:700;flex:none}
+.mbar{height:6px;border-radius:6px;background:rgba(255,255,255,.07);margin:9px 0 8px;overflow:hidden}
+.mbar i{display:block;height:100%;border-radius:6px;transition:width .5s}
+.mbar i.up{background:linear-gradient(90deg,#1c8f5f,#2dffa0)}.mbar i.am{background:linear-gradient(90deg,#9a7b2e,#e3c06a)}.mbar i.dn{background:linear-gradient(90deg,#8a2d3e,#ff4d6a)}
+.mind{font-size:12.5px;color:#c7cdd2;line-height:1.9}.mind b{font-family:ui-monospace,Menlo,monospace}
+.mind b.up{color:#2dffa0}.mind b.dn{color:#ff4d6a}.mind b.n{color:#8a9}
+.mrel{font-size:11.5px;color:var(--dim,#9aa);margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.06)}
 </style>
 </head>
 <body>
@@ -310,7 +323,7 @@ main{animation:appear .8s cubic-bezier(.2,.7,.3,1) both}
 <div class="sheet" id="s-multi" onclick="if(event.target===this)closeS()"><div class="panel">
   <div class="ph"><b>Toutes les paires · meilleure config</b><div class="rnd" onclick="closeS()">✕</div></div>
   <div class="sessbar" id="sess"></div>
-  <p class="hint" style="margin-top:0">Classement du moment sur les paires réelles. <b>✅</b> fiable · <b>⚠️</b> peu fiable · <b>ⓘ</b> backtest requis (selon ton payout). Rappel : pas une garantie de gain — le backtest reste l'arbitre.</p>
+  <p class="hint" style="margin-top:0">La barre = <b>force du signal</b> (accord des indicateurs : tendance, RSI, MACD, M5, ADX). <b>Ce n'est PAS une probabilité de gain</b> — aucun « 99% » ici. Le vrai juge reste le backtest : <b>✅</b> fiable · <b>🌀</b> instable · <b>⚠️</b> peu fiable · <b>ⓘ</b> à backtester.</p>
   <div id="multiout"><div class="hint">Appuie sur « 🔎 Toutes les paires ».</div></div>
 </div></div>
 
@@ -459,7 +472,7 @@ function analyse(cs,cs5){const n=cs.length,cl=cs.map(x=>x.c),px=cl[n-1],A=atr(cs
     {l:'Force de tendance (ADX)',v:AD.toFixed(0)+(strong?' · forte':' · faible'),d:strong?dir:0},
   ];
   const last=cs[n-1],lastDir=last.c>last.o?1:last.c<last.o?-1:0;
-  return{dir,score,gap,str,adx:AD,m5,flat,px,steps,trendDir:trend,lastDir,pat:P?P.n:null,why:why.filter(w=>w.d===dir).map(w=>w.t).slice(0,4).concat(ex)}}
+  return{dir,score,gap,str,adx:AD,m5,flat,px,steps,trendDir:trend,lastDir,pat:P?P.n:null,rsi:Math.round(R),macdS:MH>0?1:MH<0?-1:0,stoch:Math.round(K),why:why.filter(w=>w.d===dir).map(w=>w.t).slice(0,4).concat(ex)}}
 
 /* stats + journal */
 function rate(list){const d=list.filter(t=>t.res==='win'||t.res==='loss'),w=d.filter(t=>t.res==='win').length;return d.length?Math.round(w/d.length*100)+'%':'—'}
@@ -575,10 +588,19 @@ async function scanAll(){
   const rankVal=a=>{if(!a)return -1;if(a.flat)return 0;const w={FORT:3,MOYEN:2,FAIBLE:1}[a.str]||0;return w*1000+(a.score||0)};
   const render=()=>{const sorted=[...res].sort((x,y)=>rankVal(y.a)-rankVal(x.a));
     out.innerHTML=sorted.map((r,idx)=>{
-      if(r.err)return '<div class="li"><span class="p">'+r.fl+' '+esc(r.nm)+'</span><span class="rs">'+r.err+'</span></div>';
-      const a=r.a,dir=a.flat?'·':a.dir>0?'CALL':'PUT',cls=a.flat?'':a.dir>0?'buy':'sell',tag=a.flat?'PLAT':a.str,star=(idx===0&&!a.flat&&a.str!=='FAIBLE')?'⭐ ':'';
-      const ri=a.flat?{s:''}:relInfo(r.nm,a.str),badge=ri.s==='ok'?'✅':ri.s==='unstable'?'🌀':ri.s==='no'?'⚠️':ri.s==='un'?'ⓘ':'';
-      return '<div class="li" onclick="goPair(\''+esc(r.nm)+'\')"><span class="d '+cls+'">'+dir+'</span><span class="p">'+star+r.fl+' '+esc(r.nm)+' · '+tag+' · '+(a.score||0)+'/100'+(ri.rate!=null?' · '+ri.rate+'%':'')+'</span><span class="p" style="flex:none;font-size:14px">'+badge+' ›</span></div>';
+      if(r.err)return '<div class="mli"><div class="mhd"><span class="mnm">'+r.fl+' '+esc(r.nm)+'</span><span class="rs">'+r.err+'</span></div></div>';
+      const a=r.a,dir=a.flat?'ATTENDRE':a.dir>0?'CALL':'PUT',cls=a.flat?'n':a.dir>0?'buy':'sell',tag=a.flat?'PLAT':a.str,star=(idx===0&&!a.flat&&a.str!=='FAIBLE')?'⭐ ':'';
+      const ri=a.flat?{s:''}:relInfo(r.nm,a.str),badge=ri.s==='ok'?'✅ fiable':ri.s==='unstable'?'🌀 instable':ri.s==='no'?'⚠️ peu fiable':ri.s==='un'?'ⓘ backtest requis':'';
+      const force=a.flat?0:a.score||0,bc=force>=62?'up':force>=45?'am':'dn';
+      const ar=d=>d>0?'<b class="up">▲</b>':d<0?'<b class="dn">▼</b>':'<b class="n">·</b>';
+      const ind=a.flat?'<span class="n">marché plat — pas de lecture nette</span>':
+        '🧭 '+ar(a.trendDir)+' tendance &nbsp; RSI <b>'+a.rsi+'</b> &nbsp; MACD '+ar(a.macdS)+' &nbsp; M5 '+(a.m5===0?'<b class="n">·</b>':a.m5===a.dir?'<b class="up">✓</b>':'<b class="dn">✗</b>')+' &nbsp; ADX <b>'+Math.round(a.adx)+'</b>';
+      return '<div class="mli" onclick="goPair(\''+esc(r.nm)+'\')">'+
+        '<div class="mhd"><span class="d '+cls+'">'+dir+'</span><span class="mnm">'+star+r.fl+' '+esc(r.nm)+'</span><span class="mtag">'+tag+' ›</span></div>'+
+        '<div class="mbar"><i class="'+bc+'" style="width:'+force+'%"></i></div>'+
+        '<div class="mind">'+ind+'</div>'+
+        (badge?'<div class="mrel">'+badge+(ri.rate!=null?' · '+ri.rate+'% backtest ('+ri.n+' cas, seuil '+ri.be+'%)':'')+'</div>':'')+
+        '</div>';
     }).join('')};
   for(let i=0;i<reals.length;i++){const p=reals[i];b.textContent='⚙ '+(i+1)+'/'+reals.length+'…';
     try{let cs=await tdFetch(p[2],'1min',120);const now=Date.now();cs=cs.filter(c=>c.t+60000<=now+1500);
