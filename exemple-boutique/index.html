@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Maison Léa · Boutique</title>
+<style>
+:root{--bg:#141118;--card:#1f1a24;--ln:rgba(214,164,150,.18);--tx:#f4ece6;--dim:#b3a6a0;--ac:#d6a496;--ac2:#f0c9bd;--gr:#3fbf7f}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{max-width:100vw;overflow-x:hidden}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5;padding-bottom:84px}
+.bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:max(10px,env(safe-area-inset-top)) 16px 10px;background:rgba(20,17,24,.86);backdrop-filter:blur(12px);border-bottom:1px solid var(--ln)}
+.bar b{font-size:16px;letter-spacing:.5px;font-weight:700}
+.bar .cta{background:var(--ac);color:#2a1510;font-weight:700;font-size:13px;padding:9px 15px;border-radius:40px;text-decoration:none;white-space:nowrap}
+.hero{position:relative;min-height:56vh;display:flex;flex-direction:column;justify-content:flex-end;padding:26px 20px 28px;background:radial-gradient(130% 80% at 50% 0%,rgba(214,164,150,.28),transparent 60%),linear-gradient(180deg,#241a22,#141118)}
+.hero::before{content:"👗";position:absolute;top:9%;left:50%;transform:translateX(-50%);font-size:84px;filter:drop-shadow(0 8px 24px rgba(0,0,0,.5))}
+.hero .eyebrow{color:var(--ac2);font-size:12px;letter-spacing:4px;text-transform:uppercase;font-weight:700;margin-bottom:8px}
+.hero h1{font-size:40px;line-height:1.05;font-weight:800;letter-spacing:-.5px}
+.hero p{color:var(--dim);margin-top:10px;font-size:15px;max-width:30ch}
+.promo{margin:18px 20px 0;background:linear-gradient(90deg,rgba(214,164,150,.2),rgba(240,201,189,.08));border:1px solid var(--ln);border-radius:14px;padding:13px 16px;text-align:center;font-size:14px}
+.promo b{color:var(--ac2);font-size:16px}
+.wrap{padding:24px 20px;max-width:620px;margin:0 auto}
+.sec-t{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--ac);font-weight:700;margin:22px 0 14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.chip{border:1px solid var(--ln);border-radius:30px;padding:8px 15px;font-size:13px;color:var(--dim);background:var(--card)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pr{background:var(--card);border:1px solid var(--ln);border-radius:16px;overflow:hidden}
+.pr .ph{height:120px;display:flex;align-items:center;justify-content:center;font-size:46px;background:radial-gradient(circle at 50% 35%,rgba(214,164,150,.22),transparent 65%)}
+.pr .in{padding:11px 13px 14px}
+.pr .nm{font-weight:600;font-size:14px}
+.pr .pz{color:var(--ac2);font-family:ui-monospace,Menlo,monospace;font-weight:700;margin-top:4px;font-size:15px}
+.pr .pz small{color:var(--dim);text-decoration:line-through;font-weight:400;font-size:12px;margin-left:6px}
+.pr .tag{display:inline-block;margin-top:7px;font-size:10px;letter-spacing:.5px;color:var(--ac2);border:1px solid var(--ln);border-radius:20px;padding:2px 8px}
+.rev{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:16px 18px;margin-bottom:12px}
+.rev p{font-size:15px;font-style:italic}.rev .by{color:var(--ac2);font-size:13px;margin-top:8px;font-weight:600}
+.info{display:flex;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--ln);font-size:15px}
+.info:last-child{border:0}.info .ic{font-size:20px;width:26px;text-align:center}
+.info a{color:var(--ac2);text-decoration:none}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:4px 18px}
+.map{height:150px;border-radius:16px;border:1px solid var(--ln);background:repeating-linear-gradient(45deg,#1f1a24,#1f1a24 16px,#261f2c 16px,#261f2c 32px);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;color:var(--dim);font-size:14px;text-align:center;text-decoration:none}
+.map b{color:var(--tx);font-size:16px}
+.hours{display:grid;grid-template-columns:1fr auto;gap:8px 12px;font-size:15px;padding:14px 0}
+.hours .d{color:var(--dim)}.hours .h{font-family:ui-monospace,Menlo,monospace}.hours .closed{color:#e0725a}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(20,17,24,.92);backdrop-filter:blur(12px);border-top:1px solid var(--ln)}
+.dock a{flex:1;text-align:center;padding:14px 6px;border-radius:14px;font-weight:700;font-size:14px;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px}
+.dock .p{background:linear-gradient(180deg,var(--ac2),var(--ac));color:#2a1510}
+.dock .s{background:var(--card);border:1px solid var(--ln);color:var(--tx)}
+.dock .w{background:var(--gr);color:#042a16}
+.foot{text-align:center;color:var(--dim);font-size:12px;padding:12px 20px 30px}
+.note{background:rgba(214,164,150,.1);border:1px dashed var(--ac);border-radius:12px;padding:12px 14px;margin:0 20px 10px;font-size:12.5px;color:var(--ac2)}
+</style>
+</head>
+<body>
+
+<div class="note">💡 <b>Modèle de démonstration.</b> Remplace le nom, les articles, les prix, les photos, l'adresse et le numéro par ceux de la vraie boutique. (À retirer avant de livrer.)</div>
+
+<div class="bar">
+  <b>✦ Maison Léa</b>
+  <a class="cta" href="https://wa.me/00000000000">🛍️ Commander</a>
+</div>
+
+<header class="hero">
+  <div class="eyebrow">Nouvelle collection</div>
+  <h1>Maison Léa</h1>
+  <p>Vêtements & accessoires tendance. Qualité choisie, prix justes. Livraison en ville.</p>
+</header>
+
+<div class="promo">🎁 <b>-20%</b> sur la nouvelle collection cette semaine · code <b>LEA20</b></div>
+
+<div class="wrap">
+
+  <section>
+    <div class="sec-t">Catégories</div>
+    <div class="chips">
+      <span class="chip">Femme</span><span class="chip">Homme</span><span class="chip">Sacs</span><span class="chip">Chaussures</span><span class="chip">Accessoires</span>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-t">Nos coups de cœur</div>
+    <div class="grid">
+      <div class="pr"><div class="ph">👗</div><div class="in"><div class="nm">Robe d'été fleurie</div><div class="pz">12 000 <small>15 000</small></div><span class="tag">Nouveau</span></div></div>
+      <div class="pr"><div class="ph">👜</div><div class="in"><div class="nm">Sac à main cuir</div><div class="pz">18 000</div><span class="tag">Best-seller</span></div></div>
+      <div class="pr"><div class="ph">👠</div><div class="in"><div class="nm">Escarpins élégants</div><div class="pz">14 000 <small>17 500</small></div></div></div>
+      <div class="pr"><div class="ph">👕</div><div class="in"><div class="nm">Chemise homme lin</div><div class="pz">9 500</div></div></div>
+      <div class="pr"><div class="ph">🧥</div><div class="in"><div class="nm">Veste légère</div><div class="pz">22 000</div><span class="tag">Édition limitée</span></div></div>
+      <div class="pr"><div class="ph">🕶️</div><div class="in"><div class="nm">Lunettes de soleil</div><div class="pz">6 000</div></div></div>
+    </div>
+    <p style="color:var(--dim);font-size:13px;text-align:center;margin-top:12px">Prix en FCFA · stock limité · commande sur WhatsApp</p>
+  </section>
+
+  <section>
+    <div class="sec-t">Avis clients</div>
+    <div class="rev"><p>« Belle qualité et livraison rapide, je recommande ! »</p><div class="by">— Fatou N. <span style="color:var(--dim)">(exemple à remplacer)</span></div></div>
+    <div class="rev"><p>« Pièces uniques qu'on ne trouve pas ailleurs. »</p><div class="by">— Karim B. <span style="color:var(--dim)">(exemple à remplacer)</span></div></div>
+  </section>
+
+  <section>
+    <div class="sec-t">Horaires</div>
+    <div class="card hours">
+      <div class="d">Lundi – Samedi</div><div class="h">09:00 – 20:00</div>
+      <div class="d">Dimanche</div><div class="h closed">Fermé</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-t">Nous trouver</div>
+    <a class="map" href="https://maps.google.com/?q=boutique"><b>📍 Voir l'itinéraire</b>Appuie pour ouvrir dans Google Maps</a>
+    <div class="card" style="margin-top:12px;padding:4px 18px">
+      <div class="info"><span class="ic">📍</span><span>Avenue du Marché, Centre-ville</span></div>
+      <div class="info"><span class="ic">📞</span><a href="tel:+00000000000">+000 00 000 00 00</a></div>
+      <div class="info"><span class="ic">💬</span><a href="https://wa.me/00000000000">WhatsApp — commander / réserver</a></div>
+      <div class="info"><span class="ic">📸</span><a href="https://instagram.com/">@maison.lea (Instagram)</a></div>
+      <div class="info"><span class="ic">🚚</span><span>Livraison en ville sous 24–48 h</span></div>
+    </div>
+  </section>
+
+</div>
+
+<div class="dock">
+  <a class="s" href="https://maps.google.com/?q=boutique">🧭 Itinéraire</a>
+  <a class="w" href="https://wa.me/00000000000">💬 Commander</a>
+  <a class="p" href="tel:+00000000000">📞 Appeler</a>
+</div>
+
+<div class="foot">✦ Maison Léa · Boutique — page vitrine créée pour le commerce.</div>
+
+</body>
+</html>
