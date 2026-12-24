@@ -470,6 +470,10 @@ function stochKD(cs,kp,ks,dp){kp=kp||5;ks=ks||3;dp=dp||3;const raw=[];
 function bb(cs,n){const s=cs.slice(-n).map(x=>x.c),m=s.reduce((a,b)=>a+b,0)/n,sd=Math.sqrt(s.reduce((a,b)=>a+(b-m)**2,0)/n);return{u:m+2*sd,l:m-2*sd,m}}
 function atr(cs,n){let t=0;for(let i=cs.length-n;i<cs.length;i++){const c=cs[i],p=cs[i-1];t+=Math.max(c.h-c.l,Math.abs(c.h-p.c),Math.abs(c.l-p.c))}return t/n}
 function macd(cl){const f=emaS(cl,12),s=emaS(cl,26),line=cl.map((_,i)=>f[i]-s[i]),sig=emaS(line.slice(-18),9);return line[line.length-1]-sig[sig.length-1]}
+function cci(cs,n){const s=cs.slice(-n),tp=s.map(x=>(x.h+x.l+x.c)/3),m=tp.reduce((a,b)=>a+b,0)/n,md=tp.reduce((a,b)=>a+Math.abs(b-m),0)/n;return md===0?0:(tp[tp.length-1]-m)/(0.015*md)}
+function willr(cs,n){const s=cs.slice(-n),hi=Math.max(...s.map(x=>x.h)),lo=Math.min(...s.map(x=>x.l)),c=cs[cs.length-1].c;return hi===lo?-50:(hi-c)/(hi-lo)*-100}
+function psarDir(cs){if(cs.length<6)return 0;let up=cs[1].c>=cs[0].c,ep=up?cs[0].h:cs[0].l,sar=up?cs[0].l:cs[0].h;const a0=0.02,aMax=0.2;let af=a0;for(let i=1;i<cs.length;i++){const c=cs[i];sar+=af*(ep-sar);if(up){if(c.l<sar){up=false;sar=ep;ep=c.l;af=a0}else if(c.h>ep){ep=c.h;af=Math.min(aMax,af+a0)}}else{if(c.h>sar){up=true;sar=ep;ep=c.h;af=a0}else if(c.l<ep){ep=c.l;af=Math.min(aMax,af+a0)}}}return up?1:-1}
+function haDir(cs){const ha=[];for(let i=0;i<cs.length;i++){const x=cs[i],hc=(x.o+x.h+x.l+x.c)/4,ho=i?(ha[i-1].o+ha[i-1].c)/2:(x.o+x.c)/2;ha.push({o:ho,c:hc})}let dir=0,streak=0;for(let i=ha.length-1;i>=0;i--){const d=ha[i].c>ha[i].o?1:ha[i].c<ha[i].o?-1:0;if(i===ha.length-1){dir=d;streak=d?1:0}else if(d===dir&&d!==0)streak++;else break}return{dir,streak}}
 function adx(cs,n){if(cs.length<n*2+2)return 0;const tr=[],pd=[],nd=[];for(let i=1;i<cs.length;i++){const u=cs[i].h-cs[i-1].h,dn=cs[i-1].l-cs[i].l;pd.push(u>dn&&u>0?u:0);nd.push(dn>u&&dn>0?dn:0);tr.push(Math.max(cs[i].h-cs[i].l,Math.abs(cs[i].h-cs[i-1].c),Math.abs(cs[i].l-cs[i-1].c)))}
   const w=a=>{let s=0;for(let i=0;i<n;i++)s+=a[i];const o=[s];for(let i=n;i<a.length;i++){s=s-s/n+a[i];o.push(s)}return o};const at=w(tr),p=w(pd),q=w(nd),dx=[];
   for(let i=0;i<at.length;i++){const pi=100*p[i]/(at[i]||1e-9),ni=100*q[i]/(at[i]||1e-9);dx.push(100*Math.abs(pi-ni)/((pi+ni)||1e-9))}
@@ -488,12 +492,18 @@ function pat(cs){const n=cs.length,c0=cs[n-1],c1=cs[n-2],c2=cs[n-3],c4=cs[n-5];c
   return null}
 function analyse(cs,cs5){const n=cs.length,cl=cs.map(x=>x.c),px=cl[n-1],A=atr(cs,14),R=rsi(cl,7),K=stoch(cs,5),B=bb(cs,14);
   const e20=emaS(cl,20),e50=emaS(cl,50),trend=e20[n-1]>=e50[n-1]?1:-1,AD=adx(cs,14),MH=macd(cl),m5=htf(cs5);
+  const CC=cci(cs,20),WR=willr(cs,14),PS=psarDir(cs),HA=haDir(cs);
   const Ls=lvls(cs.slice(0,-1));let lv=null;Ls.forEach(l=>{const d=Math.min(Math.abs(cs[n-1].l-l.p),Math.abs(cs[n-1].h-l.p),Math.abs(px-l.p));if(d<=A*.6&&(!lv||d<lv.d))lv={...l,d}});
   const P=pat(cs),flat=A/px<0.00003||AD<15;let bu=0,be=0;const why=[];const add=(d,v,t)=>{d>0?bu+=v:be+=v;if(t&&d)why.push({d,t})};const lvOk=d=>lv&&((d>0&&lv.t==='sup')||(d<0&&lv.t==='res'));
   if(P){add(P.d,P.b,P.n);if(lvOk(P.d))add(P.d,15,P.d>0?'sur support':'sur résistance')}else if(lv)add(lv.t==='sup'?1:-1,8,lv.t==='sup'?'près support':'près résistance');
   if(R<25)add(1,15,'RSI '+R.toFixed(0)+' survendu');else if(R<32)add(1,8,'RSI bas');if(R>75)add(-1,15,'RSI '+R.toFixed(0)+' suracheté');else if(R>68)add(-1,8,'RSI haut');
   if(px<=B.l)add(1,10,'sous Bollinger');if(px>=B.u)add(-1,10,'sur Bollinger');if(K<15)add(1,10,'Stoch bas');if(K>85)add(-1,10,'Stoch haut');
   add(MH>0?1:MH<0?-1:0,10,MH>0?'MACD +':MH<0?'MACD −':'');add(trend,10,trend>0?'tendance M1 ↑':'tendance M1 ↓');if(m5)add(m5,16,m5>0?'aligné M5 ↑':'aligné M5 ↓');
+  // indicateurs de confirmation (confluence)
+  if(CC<-100)add(1,8,'CCI survendu');else if(CC>100)add(-1,8,'CCI suracheté');else if(CC)add(CC>0?1:-1,4,CC>0?'CCI +':'CCI −');
+  if(WR<-80)add(1,8,'Williams %R survendu');else if(WR>-20)add(-1,8,'Williams %R suracheté');
+  add(PS,8,PS>0?'Parabolic SAR ↑':'Parabolic SAR ↓');
+  if(HA.dir&&HA.streak>=2)add(HA.dir,8,'Heikin-Ashi '+(HA.dir>0?'↑':'↓')+'×'+HA.streak);
   if(P&&P.d!==trend&&!lvOk(P.d)){P.d>0?bu=Math.max(0,bu-10):be=Math.max(0,be-10)}
   let dir=bu>be?1:bu<be?-1:trend;const vsM5=m5!==0&&dir!==m5;if(vsM5){dir>0?bu=Math.max(0,bu-18):be=Math.max(0,be-18)}dir=bu>be?1:bu<be?-1:trend;
   const score=Math.round(Math.max(bu,be)),gap=Math.abs(bu-be),patOk=!!(P&&P.d===dir),m5ok=m5===0||m5===dir,strong=AD>=22;
@@ -518,6 +528,10 @@ function analyse(cs,cs5){const n=cs.length,cl=cs.map(x=>x.c),px=cl[n-1],A=atr(cs
     {l:'Bollinger',v:px>=B.u?'sur bande haute':px<=B.l?'sur bande basse':px>B.m?'au-dessus moy.':'sous moy.',d:bbD},
     {l:'Figure chandelier',v:P?P.n:'aucune nette',d:P?P.d:0},
     {l:'Force de tendance (ADX)',v:AD.toFixed(0)+(strong?' · forte':' · faible'),d:strong?dir:0},
+    {l:'CCI (20)',v:CC.toFixed(0)+(CC<-100?' survendu':CC>100?' suracheté':''),d:CC>0?1:CC<0?-1:0},
+    {l:'Williams %R (14)',v:WR.toFixed(0)+(WR<-80?' survendu':WR>-20?' suracheté':''),d:WR<-50?1:-1},
+    {l:'Parabolic SAR',v:PS>0?'sous le prix · haussier':'au-dessus · baissier',d:PS},
+    {l:'Heikin-Ashi',v:(HA.dir>0?'haussier':HA.dir<0?'baissier':'neutre')+(HA.streak>1?' ×'+HA.streak:''),d:HA.dir},
   ];
   const last=cs[n-1],lastDir=last.c>last.o?1:last.c<last.o?-1:0;
   return{dir,score,gap,str,adx:AD,m5,flat,px,steps,trendDir:trend,lastDir,pat:P?P.n:null,rsi:Math.round(R),macdS:MH>0?1:MH<0?-1:0,stoch:Math.round(K),atrv:A,lvD:lv?lv.d:null,lvT:lv?lv.t:null,lvP:lv?lv.p:null,why:why.filter(w=>w.d===dir).map(w=>w.t).slice(0,4).concat(ex)}}
