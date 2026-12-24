@@ -234,7 +234,10 @@ main{animation:appear .8s cubic-bezier(.2,.7,.3,1) both}
 .sc-chart{position:relative;margin-bottom:8px;border-radius:12px;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,0));border:1px solid rgba(255,255,255,.06);padding:4px}
 .bc{width:100%;height:88px;display:block}
 .bc-line{stroke-dasharray:1;stroke-dashoffset:1;animation:bcdraw 1.1s ease forwards}
+.bc-line.na{stroke-dasharray:none;stroke-dashoffset:0;animation:none}
 @keyframes bcdraw{to{stroke-dashoffset:0}}
+.sc-livedot{position:absolute;top:9px;left:11px;font:800 9px ui-monospace,Menlo,monospace;letter-spacing:1.5px;color:#2dffa0;animation:liveblink 1.3s ease-in-out infinite}
+@keyframes liveblink{0%,100%{opacity:1}50%{opacity:.35}}
 .sc-px{position:absolute;top:8px;right:10px;font-family:ui-monospace,Menlo,monospace;font-weight:800;font-size:13px;background:rgba(0,0,0,.45);padding:3px 9px;border-radius:8px;color:#fff}
 .sc-stat{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--dim);margin-bottom:11px;text-align:center;letter-spacing:.2px}
 .sc-stat b{color:#cfd6df}.sc-stat .cup{color:#2dffa0}.sc-stat .cdn{color:#ff4d6a}
@@ -663,7 +666,7 @@ function fillPanel(a){
 function rsiSeries(cl,n,count){const out=[];const start=Math.max(n+1,cl.length-count);for(let k=start;k<cl.length;k++)out.push(rsi(cl.slice(0,k+1),n));return out}
 function spark(vals,color){if(!vals||vals.length<2)return '';const w=100,h=26,mn=Math.min(...vals),mx=Math.max(...vals),rg=(mx-mn)||1;const pts=vals.map((v,i)=>[(i/(vals.length-1))*w,h-((v-mn)/rg)*(h-5)-2.5]);const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');const area='M0 '+h+' '+d.slice(1)+' L'+w+' '+h+' Z';return '<svg class="spk" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none"><path d="'+area+'" fill="'+color+'1f"/><path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="1.7" vector-effect="non-scaling-stroke"/></svg>'}
 function sparkBars(vals,color){if(!vals||!vals.length)return '';const w=100,h=26,mx=Math.max(...vals)||1,bw=w/vals.length;return '<svg class="spk" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none">'+vals.map((v,i)=>{const bh=Math.max(2,(v/mx)*(h-2));return '<rect x="'+(i*bw+0.6).toFixed(1)+'" y="'+(h-bh).toFixed(1)+'" width="'+(bw-1.2).toFixed(1)+'" height="'+bh.toFixed(1)+'" fill="'+color+'" rx="0.5"/>'}).join('')+'</svg>'}
-function bigChart(vals,color){if(!vals||vals.length<2)return '';const w=320,h=88,mn=Math.min(...vals),mx=Math.max(...vals),rg=(mx-mn)||1;const pts=vals.map((v,i)=>[(i/(vals.length-1))*w,h-((v-mn)/rg)*(h-14)-7]);const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');const area='M0 '+h+' '+d.slice(1)+' L'+w+' '+h+' Z';const ly=pts[pts.length-1][1].toFixed(1);const gid='bcg'+Math.floor(Math.random()*1e6);return '<svg class="bc" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none"><defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+color+'" stop-opacity=".32"/><stop offset="1" stop-color="'+color+'" stop-opacity="0"/></linearGradient></defs><path d="'+area+'" fill="url(#'+gid+')"/><path class="bc-line" pathLength="1" d="'+d+'" fill="none" stroke="'+color+'" stroke-width="2.2" vector-effect="non-scaling-stroke"/><circle cx="'+(w-1)+'" cy="'+ly+'" r="3.2" fill="'+color+'"/></svg>'}
+function bigChart(vals,color,noAnim){if(!vals||vals.length<2)return '';const w=320,h=88,mn=Math.min(...vals),mx=Math.max(...vals),rg=(mx-mn)||1;const pts=vals.map((v,i)=>[(i/(vals.length-1))*w,h-((v-mn)/rg)*(h-14)-7]);const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');const area='M0 '+h+' '+d.slice(1)+' L'+w+' '+h+' Z';const ly=pts[pts.length-1][1].toFixed(1);const gid='bcg'+Math.floor(Math.random()*1e6);return '<svg class="bc" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none"><defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+color+'" stop-opacity=".32"/><stop offset="1" stop-color="'+color+'" stop-opacity="0"/></linearGradient></defs><path d="'+area+'" fill="url(#'+gid+')"/><path class="bc-line'+(noAnim?' na':'')+'" pathLength="1" d="'+d+'" fill="none" stroke="'+color+'" stroke-width="2.2" vector-effect="non-scaling-stroke"/><circle cx="'+(w-1)+'" cy="'+ly+'" r="3.2" fill="'+color+'"><animate attributeName="r" values="3.2;5;3.2" dur="1.4s" repeatCount="indefinite"/></circle></svg>'}
 function renderCard(a){
   const pt=S.pair.includes('JPY')?0.001:0.00001,buy=a.dir>0,amp=Math.round(a.atrv/pt);
   const SE=a.series||{},cUp='#2dffa0',cDn='#ff4d6a',cAc='#2fd89a';
@@ -672,6 +675,7 @@ function renderCard(a){
   const rsi14=(S.cs&&S.cs.length>20)?Math.round(rsi(S.cs.map(c=>c.c),14)):a.rsi;
   const statLine=esc(S.pair.replace(' (OTC)',''))+(S.otc?' OTC':'')+' <b>'+a.px.toFixed(dig)+'</b> · M1 <b class="'+(chg>=0?'cup':'cdn')+'">'+(chg>=0?'+':'')+chg.toFixed(2)+'%</b> · RSI 14 '+rsi14;
   const bigC=bigChart(pseries,buy?cUp:cDn);
+  S.liveP=pseries.slice();S.liveDig=dig;S.liveColor=buy?cUp:cDn;S.liveClose=(S.cs&&S.cs.length)?S.cs[S.cs.length-1].c:a.px;S.liveRsi=rsi14;S.livePairTxt=esc(S.pair.replace(' (OTC)',''))+(S.otc?' OTC':'');
   const spkTrend=spark(SE.p,a.m5>0?cUp:a.m5<0?cDn:cAc);
   const spkLvl=spark(SE.p,'#9a8f6a');
   const spkRsi=spark(SE.rs,a.rsi>55?cUp:a.rsi<45?cDn:cAc);
@@ -691,8 +695,8 @@ function renderCard(a){
   const po='https://pocketoption.com/';
   $('sigcard').innerHTML='<div class="sc">'+
     '<div class="sc-top"><span class="sc-pair">'+S.fl+' '+esc(S.pair.replace(' (OTC)',''))+'</span>'+(S.otc?'<span class="sc-tag">OTC</span>':'')+'<span class="sc-tag">'+esc(drTxt)+'</span><span class="sc-rdy">'+rdy+'</span></div>'+
-    '<div class="sc-chart">'+bigC+'<span class="sc-px">'+a.px.toFixed(dig)+'</span></div>'+
-    '<div class="sc-stat">'+statLine+'</div>'+
+    '<div class="sc-chart" id="scchart">'+bigC+'<span class="sc-px" id="scpx">'+a.px.toFixed(dig)+'</span>'+(S.key?'<span class="sc-livedot">● LIVE</span>':'')+'</div>'+
+    '<div class="sc-stat" id="scstat">'+statLine+'</div>'+
     '<div class="sc-box '+(buy?'buy':'sell')+'"><div class="sc-ic">'+(buy?'↗':'↘')+'</div><div><div class="sc-dir">'+(buy?'PLUS HAUT':'PLUS BAS')+'</div><div class="sc-sub">Ouvre « '+(buy?'Plus haut':'Plus bas')+' » sur '+esc(drTxt)+' dans Pocket Option</div></div></div>'+
     '<div class="sc-grid">'+
       '<div class="sc-t"><div class="k">Tendance · fond M5</div><div class="v '+trCls+'">'+trTxt+'</div></div>'+
@@ -943,6 +947,19 @@ function buildPairs(){let h='',sep=false;PAIRS.forEach((row,i)=>{const[p,f,,otc]
 function pickPair(i){const[p,f,sym,otc]=PAIRS[i];S.pair=p;S.fl=f;S.sym=sym;S.otc=otc;sv('ob_pair',p);$('selnm').textContent=p;$('selfl').textContent=f;buildPairs();closeS();S.last=null;if(S.key&&!S.busy)scan()}
 function buildDurs(){$('durs').innerHTML=DUR.map(([l,s])=>'<div class="dur'+(s===S.dur?' on':'')+'" onclick="pickDur('+s+')">'+l+'</div>').join('')}
 function pickDur(s){S.dur=s;sv('ob_dur',s);buildDurs()}
+
+/* mise à jour du prix en direct */
+async function tdPrice(sym){const r=await fetch('https://api.twelvedata.com/price?symbol='+encodeURIComponent(sym)+'&apikey='+encodeURIComponent(S.key));const d=await r.json();const p=+d.price;return isFinite(p)&&p>0?p:null}
+function redrawLive(p){const ch=$('scchart');if(!ch||!S.liveP)return;ch.innerHTML=bigChart(S.liveP,S.liveColor,true)+'<span class="sc-px" id="scpx">'+p.toFixed(S.liveDig)+'</span>'+(S.key?'<span class="sc-livedot">● LIVE</span>':'');
+  const base=S.liveClose||p,chg=base?((p-base)/base*100):0;const st=$('scstat');if(st)st.innerHTML=S.livePairTxt+' <b>'+p.toFixed(S.liveDig)+'</b> · M1 <b class="'+(chg>=0?'cup':'cdn')+'">'+(chg>=0?'+':'')+chg.toFixed(2)+'%</b> · RSI 14 '+(S.liveRsi!=null?S.liveRsi:'—')}
+let _liveBusy=false;
+setInterval(async()=>{
+  if(!S.key||S.busy||_liveBusy||document.hidden)return;
+  if(!$('scchart')||!S.liveP||!S.liveP.length)return;
+  _liveBusy=true;
+  try{const p=await tdPrice(S.sym);if(p){S.liveP.push(p);if(S.liveP.length>60)S.liveP.shift();redrawLive(p)}}catch(e){}
+  _liveBusy=false;
+},15000);
 
 /* boucle auto + fenêtre d'entrée */
 function fmt(n){return String(Math.max(0,Math.ceil(n))).padStart(2,'0')}
