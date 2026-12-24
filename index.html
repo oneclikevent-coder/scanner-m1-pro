@@ -337,6 +337,14 @@ main{animation:appear .8s cubic-bezier(.2,.7,.3,1) both}
   <div class="hint" id="kinfo"></div>
   <button class="btn p" onclick="saveKey()">Sauvegarder</button>
   <button class="btn o" onclick="testKey()">Tester la clé</button>
+  <div class="lab" style="margin-top:18px">🏦 Source OANDA <span style="color:var(--dim);text-transform:none;letter-spacing:0">· optionnel, pas de limite</span></div>
+  <input id="otok" type="password" placeholder="OANDA_API_TOKEN" autocomplete="off">
+  <input id="oacc" type="text" placeholder="OANDA_ACCOUNT_ID (ex. 101-001-1234567-001)" autocomplete="off" style="margin-top:8px">
+  <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--dim);margin-top:8px"><input type="checkbox" id="olive" style="width:20px;height:20px;margin:0" onchange="saveOanda()"> Compte <b>LIVE</b> ⚠ (sinon <b>practice</b> = démo, recommandé)</label>
+  <div class="hint" id="oinfo"></div>
+  <button class="btn p" onclick="saveOanda()">Sauvegarder OANDA</button>
+  <button class="btn o" onclick="testOanda()">Tester OANDA</button>
+  <p class="hint">Alternative à TwelveData, <b>sans limite de requêtes</b> (mieux pour le direct). ⚠ L'API OANDA est faite pour un serveur : le navigateur peut la <b>bloquer (CORS)</b> — clique « Tester OANDA » pour voir. Si bloqué, ORION reste sur TwelveData, rien ne casse. Utilise un compte <b>practice</b>. Ta clé reste dans TON navigateur, jamais envoyée ailleurs.</p>
   <div class="lab" style="margin-top:16px">Payout du broker (%)</div>
   <input id="payout" type="number" min="10" max="99" placeholder="90" onchange="savePayout()" inputmode="numeric">
   <p class="hint">Sert à juger si un signal est <b>rentable</b>. PO réel ≈ <b>59</b>, OTC ≈ <b>92</b>. Seuil de rentabilité = 100 ÷ (100 + payout).</p>
@@ -433,14 +441,22 @@ const PAIRS=[
  ['NZD/JPY (OTC)','🇳🇿','NZD/JPY',true],['EUR/CHF (OTC)','🇪🇺','EUR/CHF',true],['EUR/AUD (OTC)','🇪🇺','EUR/AUD',true],['GBP/AUD (OTC)','🇬🇧','GBP/AUD',true]];
 const DUR=[['5 sec',5],['15 sec',15],['30 sec',30],['1 min',60],['3 min',180],['5 min',300]];
 const $=id=>document.getElementById(id);
-const S={pair:'EUR/USD',fl:'🇪🇺',sym:'EUR/USD',otc:false,dur:60,key:'',auto:false,autoM:-1,busy:false,cache:{},cache5:{},tradeLog:[],last:null,fake:true,cs:[],cs5:[],payout:90,bt:{},swarm:{seq:[],pay:92,stake:250},machine:false,stab:{},relMin:55,sound:true,sigSnd:'cloche',entSnd:'alarme'};
+const S={pair:'EUR/USD',fl:'🇪🇺',sym:'EUR/USD',otc:false,dur:60,key:'',auto:false,autoM:-1,busy:false,cache:{},cache5:{},tradeLog:[],last:null,fake:true,cs:[],cs5:[],payout:90,bt:{},swarm:{seq:[],pay:92,stake:250},machine:false,stab:{},relMin:55,sound:true,sigSnd:'cloche',entSnd:'alarme',oTok:'',oAcc:'',oLive:false};
 function ld(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}
 function sv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function load(){S.key=ld('ob_key','');S.auto=+ld('ob_auto',0)!==0;S.dur=+ld('ob_dur',60);S.pair=ld('ob_pair','EUR/USD');const f=PAIRS.find(p=>p[0]===S.pair)||PAIRS[0];S.pair=f[0];S.fl=f[1];S.sym=f[2];S.otc=f[3];try{S.tradeLog=JSON.parse(ld('ob_log','[]'))||[]}catch(e){S.tradeLog=[]}
   S.payout=+ld('ob_payout',90)||90;try{S.bt=JSON.parse(ld('ob_bt','{}'))||{}}catch(e){S.bt={}}
   try{const sw=JSON.parse(ld('ob_swarm','null'));if(sw&&Array.isArray(sw.seq))S.swarm={seq:sw.seq,pay:+sw.pay||92,stake:+sw.stake||250}}catch(e){}
   S.machine=+ld('ob_machine',0)!==0;S.relMin=Math.max(50,Math.min(95,+ld('ob_relmin',55)||55));
-  S.sound=+ld('ob_sound',1)!==0;S.sigSnd=ld('ob_sigsnd','cloche');S.entSnd=ld('ob_entsnd','alarme');}
+  S.sound=+ld('ob_sound',1)!==0;S.sigSnd=ld('ob_sigsnd','cloche');S.entSnd=ld('ob_entsnd','alarme');
+  S.oTok=ld('ob_otok','');S.oAcc=ld('ob_oacc','');S.oLive=+ld('ob_olive',0)!==0;}
+function hasO(){return !!(S.oTok&&S.oAcc)}
+function oandaHost(){return S.oLive?'https://api-fxtrade.oanda.com':'https://api-fxpractice.oanda.com'}
+function oandaSym(s){return s.replace(' (OTC)','').replace('/','_')}
+function saveOanda(){S.oTok=$('otok').value.trim();sv('ob_otok',S.oTok);S.oAcc=$('oacc').value.trim();sv('ob_oacc',S.oAcc);S.oLive=$('olive').checked;sv('ob_olive',S.oLive?1:0);S.cache={};S.cache5={};if($('oinfo'))$('oinfo').textContent=hasO()?('OANDA '+(S.oLive?'LIVE ⚠':'practice')+' enregistré.'):'OANDA effacé — retour TwelveData.'}
+async function oandaFetch(sym,gran,count){const r=await fetch(oandaHost()+'/v3/instruments/'+oandaSym(sym)+'/candles?granularity='+gran+'&count='+count+'&price=M',{headers:{Authorization:'Bearer '+S.oTok}});if(!r.ok)throw new Error('OANDA '+r.status);const d=await r.json();if(!d.candles)throw new Error('OANDA: réponse vide');return d.candles.filter(c=>c.complete&&c.mid).map(c=>({t:new Date(c.time).getTime(),o:+c.mid.o,h:+c.mid.h,l:+c.mid.l,c:+c.mid.c}))}
+async function oandaPrice(sym){const r=await fetch(oandaHost()+'/v3/accounts/'+encodeURIComponent(S.oAcc)+'/pricing?instruments='+oandaSym(sym),{headers:{Authorization:'Bearer '+S.oTok}});if(!r.ok)throw new Error('OANDA '+r.status);const d=await r.json();const pr=d.prices&&d.prices[0];if(!pr)return null;const bid=+((pr.bids&&pr.bids[0]||{}).price||pr.closeoutBid),ask=+((pr.asks&&pr.asks[0]||{}).price||pr.closeoutAsk),m=(bid+ask)/2;return isFinite(m)&&m>0?m:null}
+async function testOanda(){const o=$('oinfo');saveOanda();if(!hasO()){o.textContent='Remplis le token ET l\'account ID.';return}o.textContent='Test OANDA…';try{const r=await oandaFetch('EUR/USD','M1',5);o.textContent=r&&r.length?('✅ OANDA marche ! '+r.length+' bougies reçues. ORION l\'utilisera.'):'Réponse vide — vérifie le compte.';}catch(e){o.textContent='❌ OANDA bloqué depuis le navigateur ('+e.message+'). C\'est la limite CORS prévue — il faudrait un petit serveur. ORION reste sur TwelveData en attendant.';}}
 function saveSnd(){S.sound=$('sndon').checked;sv('ob_sound',S.sound?1:0);S.sigSnd=$('sigsnd').value;sv('ob_sigsnd',S.sigSnd);S.entSnd=$('entsnd').value;sv('ob_entsnd',S.entSnd)}
 function saveRelMin(){S.relMin=Math.max(50,Math.min(95,Math.round(+$('relmin').value||55)));sv('ob_relmin',S.relMin);$('relmin').value=S.relMin;if(S.last&&S.cs&&S.cs.length){/* rien à recalculer : juste l'affichage au prochain scan */}}
 function saveSwarm(){sv('ob_swarm',JSON.stringify(S.swarm))}
@@ -448,7 +464,7 @@ function saveLog(){sv('ob_log',JSON.stringify(S.tradeLog.slice(0,300)))}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
 /* sheets */
-function openS(n){$('s-'+n).classList.add('open');if(n==='set'){$('k').value=S.key;$('auto').checked=S.auto;$('machine').checked=S.machine;$('payout').value=S.payout;$('relmin').value=S.relMin;$('sndon').checked=S.sound;$('sigsnd').value=S.sigSnd;$('entsnd').value=S.entSnd;setChip()}if(n==='swarm'){$('sw-pay').value=S.swarm.pay;$('sw-stake').value=S.swarm.stake;renderSwarm()}if(n==='multi')renderSession()}
+function openS(n){$('s-'+n).classList.add('open');if(n==='set'){$('k').value=S.key;$('auto').checked=S.auto;$('machine').checked=S.machine;$('payout').value=S.payout;$('relmin').value=S.relMin;$('sndon').checked=S.sound;$('sigsnd').value=S.sigSnd;$('entsnd').value=S.entSnd;$('otok').value=S.oTok;$('oacc').value=S.oAcc;$('olive').checked=S.oLive;setChip()}if(n==='swarm'){$('sw-pay').value=S.swarm.pay;$('sw-stake').value=S.swarm.stake;renderSwarm()}if(n==='multi')renderSession()}
 function toggleMachine(){S.machine=$('machine').checked;sv('ob_machine',S.machine?1:0);setChip()}
 function machineGate(a){
   if(a.flat)return{go:false,why:'Marché plat — aucune structure exploitable. La machine attend.'};
@@ -486,13 +502,17 @@ function fake(n,step){const out=[];let p=S.pair.includes('JPY')?150.2:1.085;cons
 async function tdFetch(pair,iv,sz){const r=await fetch('https://api.twelvedata.com/time_series?symbol='+encodeURIComponent(pair)+'&interval='+iv+'&outputsize='+sz+'&timezone=UTC&apikey='+encodeURIComponent(S.key));
   const d=await r.json();if(!d.values)throw new Error(d.message||'Réponse vide');
   return d.values.map(v=>({t:new Date(v.datetime.replace(' ','T')+'Z').getTime(),o:+v.open,h:+v.high,l:+v.low,c:+v.close})).reverse()}
+async function srcFetch(pair,iv,sz){
+  if(hasO()){try{const r=await oandaFetch(pair,iv==='5min'?'M5':'M1',sz);if(r&&r.length)return r;throw new Error('OANDA vide')}catch(e){S._oerr=e.message;if(!S.key)throw e}}
+  return tdFetch(pair,iv,sz);
+}
 async function getCandles(pair){
-  if(!S.key)return{cs:fake(120,60000),cs5:fake(60,300000),fake:true};
+  if(!S.key&&!hasO())return{cs:fake(120,60000),cs5:fake(60,300000),fake:true};
   const now=Date.now(),mm=Math.floor(now/60000),m5=Math.floor(now/300000);
-  if(!(S.cache5[pair]&&S.cache5[pair].m===m5)){try{let c5=await tdFetch(pair,'5min',80);c5=c5.filter(c=>c.t+300000<=now+2000);if(c5.length>=30)S.cache5[pair]={m:m5,cs:c5}}catch(e){}}
+  if(!(S.cache5[pair]&&S.cache5[pair].m===m5)){try{let c5=await srcFetch(pair,'5min',80);c5=c5.filter(c=>c.t+300000<=now+2000);if(c5.length>=30)S.cache5[pair]={m:m5,cs:c5}}catch(e){}}
   const cs5=(S.cache5[pair]||{}).cs||[];
   if(S.cache[pair]&&S.cache[pair].m===mm)return{cs:S.cache[pair].cs,cs5,fake:false};
-  let cs=await tdFetch(pair,'1min',120);const tot=cs.length;cs=cs.filter(c=>c.t+60000<=now+1500);
+  let cs=await srcFetch(pair,'1min',120);const tot=cs.length;cs=cs.filter(c=>c.t+60000<=now+1500);
   if(cs.length<60)throw new Error('Pas assez de bougies ('+cs.length+'/'+tot+'). Marché fermé ? Autre paire.');
   S.cache[pair]={m:mm,cs};return{cs,cs5,fake:false};
 }
@@ -695,7 +715,7 @@ function renderCard(a){
   const po='https://pocketoption.com/';
   $('sigcard').innerHTML='<div class="sc">'+
     '<div class="sc-top"><span class="sc-pair">'+S.fl+' '+esc(S.pair.replace(' (OTC)',''))+'</span>'+(S.otc?'<span class="sc-tag">OTC</span>':'')+'<span class="sc-tag">'+esc(drTxt)+'</span><span class="sc-rdy">'+rdy+'</span></div>'+
-    '<div class="sc-chart" id="scchart">'+bigC+'<span class="sc-px" id="scpx">'+a.px.toFixed(dig)+'</span>'+(S.key?'<span class="sc-livedot">● LIVE</span>':'')+'</div>'+
+    '<div class="sc-chart" id="scchart">'+bigC+'<span class="sc-px" id="scpx">'+a.px.toFixed(dig)+'</span>'+((S.key||hasO())?'<span class="sc-livedot">● LIVE'+(hasO()?' · OANDA':'')+'</span>':'')+'</div>'+
     '<div class="sc-stat" id="scstat">'+statLine+'</div>'+
     '<div class="sc-box '+(buy?'buy':'sell')+'"><div class="sc-ic">'+(buy?'↗':'↘')+'</div><div><div class="sc-dir">'+(buy?'PLUS HAUT':'PLUS BAS')+'</div><div class="sc-sub">Ouvre « '+(buy?'Plus haut':'Plus bas')+' » sur '+esc(drTxt)+' dans Pocket Option</div></div></div>'+
     '<div class="sc-grid">'+
@@ -950,14 +970,15 @@ function pickDur(s){S.dur=s;sv('ob_dur',s);buildDurs()}
 
 /* mise à jour du prix en direct */
 async function tdPrice(sym){const r=await fetch('https://api.twelvedata.com/price?symbol='+encodeURIComponent(sym)+'&apikey='+encodeURIComponent(S.key));const d=await r.json();const p=+d.price;return isFinite(p)&&p>0?p:null}
-function redrawLive(p){const ch=$('scchart');if(!ch||!S.liveP)return;ch.innerHTML=bigChart(S.liveP,S.liveColor,true)+'<span class="sc-px" id="scpx">'+p.toFixed(S.liveDig)+'</span>'+(S.key?'<span class="sc-livedot">● LIVE</span>':'');
+async function livePrice(sym){if(hasO()){try{const p=await oandaPrice(sym);if(p)return p}catch(e){}}if(S.key)return tdPrice(sym);return null}
+function redrawLive(p){const ch=$('scchart');if(!ch||!S.liveP)return;ch.innerHTML=bigChart(S.liveP,S.liveColor,true)+'<span class="sc-px" id="scpx">'+p.toFixed(S.liveDig)+'</span>'+((S.key||hasO())?'<span class="sc-livedot">● LIVE'+(hasO()?' · OANDA':'')+'</span>':'');
   const base=S.liveClose||p,chg=base?((p-base)/base*100):0;const st=$('scstat');if(st)st.innerHTML=S.livePairTxt+' <b>'+p.toFixed(S.liveDig)+'</b> · M1 <b class="'+(chg>=0?'cup':'cdn')+'">'+(chg>=0?'+':'')+chg.toFixed(2)+'%</b> · RSI 14 '+(S.liveRsi!=null?S.liveRsi:'—')}
 let _liveBusy=false;
 setInterval(async()=>{
-  if(!S.key||S.busy||_liveBusy||document.hidden)return;
+  if((!S.key&&!hasO())||S.busy||_liveBusy||document.hidden)return;
   if(!$('scchart')||!S.liveP||!S.liveP.length)return;
   _liveBusy=true;
-  try{const p=await tdPrice(S.sym);if(p){S.liveP.push(p);if(S.liveP.length>60)S.liveP.shift();redrawLive(p)}}catch(e){}
+  try{const p=await livePrice(S.sym);if(p){S.liveP.push(p);if(S.liveP.length>60)S.liveP.shift();redrawLive(p)}}catch(e){}
   _liveBusy=false;
 },15000);
 
