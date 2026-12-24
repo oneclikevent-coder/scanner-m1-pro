@@ -134,6 +134,14 @@ main::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 @keyframes spark{0%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty))) scale(.25)}}
 .entry{width:100%;max-width:420px;margin-top:10px;text-align:center;font-size:13px;font-weight:700;color:var(--dim)}
 .entry.ok{color:var(--up)}.entry.wait{color:var(--am)}
+.entry .ec{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);border-radius:14px;padding:13px 16px}
+.entry.wait .ec{border-color:rgba(240,195,87,.45);background:rgba(240,195,87,.07)}
+.entry.ok .ec{border-color:rgba(45,255,160,.5);background:rgba(45,255,160,.1);animation:ecpulse 1s ease-in-out infinite}
+@keyframes ecpulse{0%,100%{box-shadow:0 0 0 0 rgba(45,255,160,.35)}50%{box-shadow:0 0 0 7px rgba(45,255,160,0)}}
+.ec-t{font-size:15px;font-weight:800}.ec-sub{font-size:11px;color:var(--dim);font-weight:600;margin-top:3px}
+.ec-bar{height:6px;border-radius:6px;background:rgba(255,255,255,.1);margin-top:9px;overflow:hidden}
+.ec-bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#d6a84a,#f0c357);transition:width .25s linear}
+.entry.ok .ec-bar i{background:linear-gradient(90deg,#1c8f5f,#2dffa0)}
 .scanbtn{width:100%;max-width:420px;margin-top:16px;padding:17px;border-radius:14px;border:1.5px solid var(--cy);background:linear-gradient(180deg,rgba(39,201,138,.18),rgba(39,201,138,.06));color:var(--cy);font-family:inherit;font-weight:800;font-size:16px;letter-spacing:4px;cursor:pointer;box-shadow:0 0 22px rgba(39,201,138,.3);transition:.15s}
 .scanbtn:active{transform:scale(.98);background:rgba(39,201,138,.3)}
 .m1cd{font-family:var(--mono);font-size:11px;letter-spacing:.5px;color:var(--cy);text-align:center;margin-top:7px;min-height:14px}
@@ -225,9 +233,14 @@ main{animation:appear .8s cubic-bezier(.2,.7,.3,1) both}
 .sc-dir{font-size:28px;font-weight:800;line-height:1;letter-spacing:1px}.sc-box.buy .sc-dir{color:#5fffbe}.sc-box.sell .sc-dir{color:#ff7a92}
 .sc-sub{font-size:11.5px;color:var(--dim);margin-top:6px}
 .sc-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
-.sc-t{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);border-radius:11px;padding:9px 11px}
-.sc-t .k{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px}.sc-t .v{font-weight:700;font-size:15px;margin-top:3px}
+.sc-t{position:relative;overflow:hidden;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);border-radius:11px;padding:9px 11px 30px}
+.sc-t .k{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px}.sc-t .v{font-weight:700;font-size:15px;margin-top:3px;position:relative;z-index:1}
 .sc-t .v.up{color:#2dffa0}.sc-t .v.dn{color:#ff4d6a}
+.spk{position:absolute;left:0;right:0;bottom:0;width:100%;height:26px;opacity:.6;pointer-events:none}
+.sc-icwrap{position:relative;flex:none;width:46px;height:46px;display:flex;align-items:center;justify-content:center}
+.sc-ring{position:absolute;inset:-7px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0deg,currentColor 300deg,transparent 360deg);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));animation:ringspin 2.6s linear infinite;opacity:.85}
+.sc-box.buy .sc-ring{color:#2dffa0}.sc-box.sell .sc-ring{color:#ff4d6a}
+@keyframes ringspin{to{transform:rotate(360deg)}}
 .sc-relrow{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--dim)}
 .sc-relv{font-family:ui-monospace,Menlo,monospace;font-weight:800;font-size:14px}
 .sc-bar{height:6px;border-radius:6px;background:rgba(255,255,255,.08);margin:6px 0 10px;overflow:hidden}
@@ -555,7 +568,7 @@ function analyse(cs,cs5){const n=cs.length,cl=cs.map(x=>x.c),px=cl[n-1],A=atr(cs
   ];
   const last=cs[n-1],lastDir=last.c>last.o?1:last.c<last.o?-1:0;
   const confVotes=steps.filter(s=>s.d!==0),confAgree=confVotes.filter(s=>s.d===dir).length,confTot=confVotes.length;
-  return{dir,score,gap,str,adx:AD,m5,flat,px,steps,conf:{a:confAgree,t:confTot},trendDir:trend,lastDir,pat:P?P.n:null,rsi:Math.round(R),macdS:MH>0?1:MH<0?-1:0,stoch:Math.round(K),atrv:A,lvD:lv?lv.d:null,lvT:lv?lv.t:null,lvP:lv?lv.p:null,why:why.filter(w=>w.d===dir).map(w=>w.t).slice(0,4).concat(ex)}}
+  return{dir,score,gap,str,adx:AD,m5,flat,px,steps,conf:{a:confAgree,t:confTot},series:{p:cl.slice(-26),r:cs.slice(-16).map(c=>c.h-c.l),rs:rsiSeries(cl,7,16)},trendDir:trend,lastDir,pat:P?P.n:null,rsi:Math.round(R),macdS:MH>0?1:MH<0?-1:0,stoch:Math.round(K),atrv:A,lvD:lv?lv.d:null,lvT:lv?lv.t:null,lvP:lv?lv.p:null,why:why.filter(w=>w.d===dir).map(w=>w.t).slice(0,4).concat(ex)}}
 
 /* stats + journal */
 function rate(list){const d=list.filter(t=>t.res==='win'||t.res==='loss'),w=d.filter(t=>t.res==='win').length;return d.length?Math.round(w/d.length*100)+'%':'—'}
@@ -645,8 +658,16 @@ function fillPanel(a){
     $('poind').innerHTML='<div class="hd">📊 INDICATEURS · comme ta plateforme PO</div>RSI 14 : <b>'+R+'</b> ('+rt+')<br>Stochastic 5,3,3 : %K <b>'+K+'</b> / %D <b>'+D+'</b> ('+st+')'+(S.otc?'<br><span style="color:var(--am)">⚠ calculé sur le marché réel — l\'OTC de PO peut différer</span>':'<br><span style="color:#6a7">Compare ces chiffres à ceux sous ton graphe PO.</span>');}
   $('cards').classList.add('show');$('conf').classList.add('show');
 }
+function rsiSeries(cl,n,count){const out=[];const start=Math.max(n+1,cl.length-count);for(let k=start;k<cl.length;k++)out.push(rsi(cl.slice(0,k+1),n));return out}
+function spark(vals,color){if(!vals||vals.length<2)return '';const w=100,h=26,mn=Math.min(...vals),mx=Math.max(...vals),rg=(mx-mn)||1;const pts=vals.map((v,i)=>[(i/(vals.length-1))*w,h-((v-mn)/rg)*(h-5)-2.5]);const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');const area='M0 '+h+' '+d.slice(1)+' L'+w+' '+h+' Z';return '<svg class="spk" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none"><path d="'+area+'" fill="'+color+'1f"/><path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="1.7" vector-effect="non-scaling-stroke"/></svg>'}
+function sparkBars(vals,color){if(!vals||!vals.length)return '';const w=100,h=26,mx=Math.max(...vals)||1,bw=w/vals.length;return '<svg class="spk" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none">'+vals.map((v,i)=>{const bh=Math.max(2,(v/mx)*(h-2));return '<rect x="'+(i*bw+0.6).toFixed(1)+'" y="'+(h-bh).toFixed(1)+'" width="'+(bw-1.2).toFixed(1)+'" height="'+bh.toFixed(1)+'" fill="'+color+'" rx="0.5"/>'}).join('')+'</svg>'}
 function renderCard(a){
   const pt=S.pair.includes('JPY')?0.001:0.00001,buy=a.dir>0,amp=Math.round(a.atrv/pt);
+  const SE=a.series||{},cUp='#2dffa0',cDn='#ff4d6a',cAc='#2fd89a';
+  const spkTrend=spark(SE.p,a.m5>0?cUp:a.m5<0?cDn:cAc);
+  const spkLvl=spark(SE.p,'#9a8f6a');
+  const spkRsi=spark(SE.rs,a.rsi>55?cUp:a.rsi<45?cDn:cAc);
+  const spkAmp=sparkBars(SE.r,cAc);
   const lvTxt=a.lvD!=null?(Math.round(a.lvD/pt)+' pts '+(a.px>=a.lvP?'au-dessus':'sous')+' '+(a.lvT==='sup'?'support':'résist.')):'aucun proche';
   const trTxt=a.m5>0?'Haussière ↑':a.m5<0?'Baissière ↓':'Plate ·',trCls=a.m5>0?'up':a.m5<0?'dn':'';
   const ri=relInfo(S.pair,a.str);let relV,relW,relC;
@@ -662,12 +683,12 @@ function renderCard(a){
   const po='https://pocketoption.com/';
   $('sigcard').innerHTML='<div class="sc">'+
     '<div class="sc-top"><span class="sc-pair">'+S.fl+' '+esc(S.pair.replace(' (OTC)',''))+'</span>'+(S.otc?'<span class="sc-tag">OTC</span>':'')+'<span class="sc-tag">'+esc(drTxt)+'</span><span class="sc-rdy">'+rdy+'</span></div>'+
-    '<div class="sc-box '+(buy?'buy':'sell')+'"><div class="sc-ic">'+(buy?'↗':'↘')+'</div><div><div class="sc-dir">'+(buy?'PLUS HAUT':'PLUS BAS')+'</div><div class="sc-sub">Ouvre « '+(buy?'Plus haut':'Plus bas')+' » sur '+esc(drTxt)+' dans Pocket Option</div></div></div>'+
+    '<div class="sc-box '+(buy?'buy':'sell')+'"><div class="sc-icwrap"><div class="sc-ring"></div><div class="sc-ic">'+(buy?'↗':'↘')+'</div></div><div><div class="sc-dir">'+(buy?'PLUS HAUT':'PLUS BAS')+'</div><div class="sc-sub">Ouvre « '+(buy?'Plus haut':'Plus bas')+' » sur '+esc(drTxt)+' dans Pocket Option</div></div></div>'+
     '<div class="sc-grid">'+
-      '<div class="sc-t"><div class="k">Tendance · fond M5</div><div class="v '+trCls+'">'+trTxt+'</div></div>'+
-      '<div class="sc-t"><div class="k">Support / résist.</div><div class="v">'+lvTxt+'</div></div>'+
-      '<div class="sc-t"><div class="k">Momentum · RSI</div><div class="v">RSI '+a.rsi+'</div></div>'+
-      '<div class="sc-t"><div class="k">Amplitude (ATR)</div><div class="v">±'+amp+' pts</div></div>'+
+      '<div class="sc-t"><div class="k">Tendance · fond M5</div><div class="v '+trCls+'">'+trTxt+'</div>'+spkTrend+'</div>'+
+      '<div class="sc-t"><div class="k">Support / résist.</div><div class="v">'+lvTxt+'</div>'+spkLvl+'</div>'+
+      '<div class="sc-t"><div class="k">Momentum · RSI</div><div class="v">RSI '+a.rsi+'</div>'+spkRsi+'</div>'+
+      '<div class="sc-t"><div class="k">Amplitude (ATR)</div><div class="v">±'+amp+' pts</div>'+spkAmp+'</div>'+
     '</div>'+
     '<div class="sc-relrow"><span>Confluence <span style="opacity:.65">(indicateurs d\'accord)</span></span><span class="sc-relv">'+a.conf.a+'/'+a.conf.t+'</span></div>'+
     '<div class="sc-bar"><i style="width:'+(a.conf.t?Math.round(a.conf.a/a.conf.t*100):0)+'%;background:linear-gradient(90deg,#1c8f5f,#2dffa0)"></i></div>'+
@@ -922,10 +943,10 @@ setInterval(()=>{
   if($('s-multi').classList.contains('open'))renderSession();
   const e=$('entry');if(!S.last){return}
   const toStart=(S.last.t0-now)/1000,end=(S.last.t0+(S.dur>60?S.dur:60)*1000-now)/1000;
-  if(end<=0){e.className='entry';e.textContent='Terminé · voir le journal';S.last=null;return}
-  if(toStart>0){e.className='entry wait';e.textContent='⏳ Entre dans '+fmt(toStart)+'s (prochaine bougie)';S.last.snd=false}
-  else if(-toStart<=20){e.className='entry ok';e.textContent='✅ ENTRE MAINTENANT · '+(S.dur>=60?(S.dur/60)+' min':S.dur+' sec');if(!S.last.snd&&S.last.str!=='FAIBLE'){S.last.snd=true;playSnd(S.entSnd)}}
-  else{e.className='entry';e.textContent='Fenêtre passée · résultat dans '+fmt(end)+'s'}
+  if(end<=0){e.className='entry';e.innerHTML='<div class="ec">Terminé · voir le journal</div>';S.last=null;return}
+  if(toStart>0){e.className='entry wait';S.last.snd=false;const pct=Math.max(0,Math.min(100,(1-toStart/60)*100));e.innerHTML='<div class="ec"><div class="ec-t">⏱ Entrez dans 0:'+String(Math.ceil(toStart)).padStart(2,'0')+'</div><div class="ec-sub">Ouvre « '+(S.last.dir>0?'Plus haut':'Plus bas')+' » dès l\'ouverture de la bougie</div><div class="ec-bar"><i style="width:'+pct.toFixed(0)+'%"></i></div></div>'}
+  else if(-toStart<=20){e.className='entry ok';if(!S.last.snd&&S.last.str!=='FAIBLE'){S.last.snd=true;playSnd(S.entSnd)}e.innerHTML='<div class="ec"><div class="ec-t">✅ ENTRE MAINTENANT · '+(S.dur>=60?(S.dur/60)+' min':S.dur+' sec')+'</div><div class="ec-sub">Clique « '+(S.last.dir>0?'Plus haut':'Plus bas')+' » sur Pocket Option</div><div class="ec-bar"><i style="width:100%"></i></div></div>'}
+  else{e.className='entry';e.innerHTML='<div class="ec">Fenêtre passée · résultat dans '+fmt(end)+'s</div>'}
 },250);
 
 /* warn + init */
