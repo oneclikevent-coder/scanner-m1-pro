@@ -325,6 +325,19 @@ main{animation:appear .8s cubic-bezier(.2,.7,.3,1) both}
   <div class="lab" style="margin-top:16px">🎯 Fiabilité visée (%)</div>
   <input id="relmin" type="number" min="50" max="95" placeholder="55" onchange="saveRelMin()" inputmode="numeric">
   <p class="hint"><b>Ta barre perso.</b> Le signal s'affiche quand même (code souple), mais la carte te dit <b style="color:var(--up)">✅ au-dessus</b> ou <b style="color:var(--dn)">⚠️ en dessous</b> de ta barre. ⚠️ C'est comparé à la <b>vraie</b> fiabilité du backtest — mettre 70 n'invente rien, ça te dit juste si le signal l'atteint vraiment (souvent non en M1).</p>
+  <div class="lab" style="margin-top:16px">🔊 Sons & alertes</div>
+  <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--dim)"><input type="checkbox" id="sndon" style="width:20px;height:20px;margin:0" onchange="saveSnd()"> Activer les sons + vibration</label>
+  <div class="lab" style="margin-top:12px;font-size:11px;letter-spacing:.5px">Son quand le signal arrive</div>
+  <div style="display:flex;gap:8px;align-items:stretch">
+    <select id="sigsnd" onchange="saveSnd()" style="flex:1;background:#141019;color:#fff;border:1px solid #2a2340;border-radius:10px;padding:12px;font-size:14px"><option value="cloche">🔔 Cloche</option><option value="bip">📟 Bip</option><option value="arpege">🎵 Arpège</option><option value="carillon">🎐 Carillon</option><option value="alarme">🚨 Alarme</option><option value="retro">🎮 Rétro 8-bit</option><option value="double">🔵 Double ding</option></select>
+    <button class="btn o" style="width:auto;padding:0 16px;margin:0" onclick="testSnd('sigsnd')">▶</button>
+  </div>
+  <div class="lab" style="margin-top:12px;font-size:11px;letter-spacing:.5px">Son au moment d'entrer (bougie à 0:00)</div>
+  <div style="display:flex;gap:8px;align-items:stretch">
+    <select id="entsnd" onchange="saveSnd()" style="flex:1;background:#141019;color:#fff;border:1px solid #2a2340;border-radius:10px;padding:12px;font-size:14px"><option value="cloche">🔔 Cloche</option><option value="bip">📟 Bip</option><option value="arpege">🎵 Arpège</option><option value="carillon">🎐 Carillon</option><option value="alarme">🚨 Alarme</option><option value="retro">🎮 Rétro 8-bit</option><option value="double">🔵 Double ding</option></select>
+    <button class="btn o" style="width:auto;padding:0 16px;margin:0" onclick="testSnd('entsnd')">▶</button>
+  </div>
+  <p class="hint">Teste chaque son avec <b>▶</b>. Le <b>son d'entrée</b> sonne pile quand la bougie M1 s'ouvre — c'est le moment d'ouvrir ton trade sur Pocket Option.</p>
   <div class="lab" style="margin-top:16px">Mode automatique</div>
   <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--dim)"><input type="checkbox" id="auto" style="width:20px;height:20px;margin:0" onchange="toggleAuto()"> Analyser tout seul à chaque bougie M1</label>
   <div class="lab" style="margin-top:16px">🛡️ Mode Machine <span style="color:var(--dim);text-transform:none;letter-spacing:0">· discipline stricte</span></div>
@@ -397,20 +410,22 @@ const PAIRS=[
  ['USD/CAD (OTC)','🇨🇦','USD/CAD',true],['EUR/JPY (OTC)','🇪🇺','EUR/JPY',true],['GBP/JPY (OTC)','🇬🇧','GBP/JPY',true],['NZD/USD (OTC)','🇳🇿','NZD/USD',true]];
 const DUR=[['5 sec',5],['15 sec',15],['30 sec',30],['1 min',60],['3 min',180],['5 min',300]];
 const $=id=>document.getElementById(id);
-const S={pair:'EUR/USD',fl:'🇪🇺',sym:'EUR/USD',otc:false,dur:60,key:'',auto:false,autoM:-1,busy:false,cache:{},cache5:{},tradeLog:[],last:null,fake:true,cs:[],cs5:[],payout:90,bt:{},swarm:{seq:[],pay:92,stake:250},machine:false,stab:{},relMin:55};
+const S={pair:'EUR/USD',fl:'🇪🇺',sym:'EUR/USD',otc:false,dur:60,key:'',auto:false,autoM:-1,busy:false,cache:{},cache5:{},tradeLog:[],last:null,fake:true,cs:[],cs5:[],payout:90,bt:{},swarm:{seq:[],pay:92,stake:250},machine:false,stab:{},relMin:55,sound:true,sigSnd:'cloche',entSnd:'alarme'};
 function ld(k,d){try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}}
 function sv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function load(){S.key=ld('ob_key','');S.auto=+ld('ob_auto',0)!==0;S.dur=+ld('ob_dur',60);S.pair=ld('ob_pair','EUR/USD');const f=PAIRS.find(p=>p[0]===S.pair)||PAIRS[0];S.pair=f[0];S.fl=f[1];S.sym=f[2];S.otc=f[3];try{S.tradeLog=JSON.parse(ld('ob_log','[]'))||[]}catch(e){S.tradeLog=[]}
   S.payout=+ld('ob_payout',90)||90;try{S.bt=JSON.parse(ld('ob_bt','{}'))||{}}catch(e){S.bt={}}
   try{const sw=JSON.parse(ld('ob_swarm','null'));if(sw&&Array.isArray(sw.seq))S.swarm={seq:sw.seq,pay:+sw.pay||92,stake:+sw.stake||250}}catch(e){}
-  S.machine=+ld('ob_machine',0)!==0;S.relMin=Math.max(50,Math.min(95,+ld('ob_relmin',55)||55));}
+  S.machine=+ld('ob_machine',0)!==0;S.relMin=Math.max(50,Math.min(95,+ld('ob_relmin',55)||55));
+  S.sound=+ld('ob_sound',1)!==0;S.sigSnd=ld('ob_sigsnd','cloche');S.entSnd=ld('ob_entsnd','alarme');}
+function saveSnd(){S.sound=$('sndon').checked;sv('ob_sound',S.sound?1:0);S.sigSnd=$('sigsnd').value;sv('ob_sigsnd',S.sigSnd);S.entSnd=$('entsnd').value;sv('ob_entsnd',S.entSnd)}
 function saveRelMin(){S.relMin=Math.max(50,Math.min(95,Math.round(+$('relmin').value||55)));sv('ob_relmin',S.relMin);$('relmin').value=S.relMin;if(S.last&&S.cs&&S.cs.length){/* rien à recalculer : juste l'affichage au prochain scan */}}
 function saveSwarm(){sv('ob_swarm',JSON.stringify(S.swarm))}
 function saveLog(){sv('ob_log',JSON.stringify(S.tradeLog.slice(0,300)))}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
 /* sheets */
-function openS(n){$('s-'+n).classList.add('open');if(n==='set'){$('k').value=S.key;$('auto').checked=S.auto;$('machine').checked=S.machine;$('payout').value=S.payout;$('relmin').value=S.relMin;setChip()}if(n==='swarm'){$('sw-pay').value=S.swarm.pay;$('sw-stake').value=S.swarm.stake;renderSwarm()}if(n==='multi')renderSession()}
+function openS(n){$('s-'+n).classList.add('open');if(n==='set'){$('k').value=S.key;$('auto').checked=S.auto;$('machine').checked=S.machine;$('payout').value=S.payout;$('relmin').value=S.relMin;$('sndon').checked=S.sound;$('sigsnd').value=S.sigSnd;$('entsnd').value=S.entSnd;setChip()}if(n==='swarm'){$('sw-pay').value=S.swarm.pay;$('sw-stake').value=S.swarm.stake;renderSwarm()}if(n==='multi')renderSession()}
 function toggleMachine(){S.machine=$('machine').checked;sv('ob_machine',S.machine?1:0);setChip()}
 function machineGate(a){
   if(a.flat)return{go:false,why:'Marché plat — aucune structure exploitable. La machine attend.'};
@@ -728,6 +743,20 @@ function toggleAuto(){S.auto=$('auto').checked;sv('ob_auto',S.auto?1:0)}
 let AX=null;document.addEventListener('click',()=>{try{if(!AX)AX=new(window.AudioContext||window.webkitAudioContext)();if(AX.state==='suspended')AX.resume()}catch(e){}});
 function beep(dir){try{navigator.vibrate&&navigator.vibrate([110,50,110])}catch(e){}try{if(!AX)return;(dir>0?[660,880]:[440,330]).forEach((hz,i)=>{const o=AX.createOscillator(),g=AX.createGain();o.connect(g);g.connect(AX.destination);o.frequency.value=hz;const t=AX.currentTime+i*.17;g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.start(t);o.stop(t+.16)})}catch(e){}}
 
+/* sons configurables */
+function tone(hz,start,dur,type,vol){const o=AX.createOscillator(),g=AX.createGain();o.connect(g);g.connect(AX.destination);o.type=type||'sine';o.frequency.value=hz;const t=AX.currentTime+start;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(vol||.25,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.start(t);o.stop(t+dur+.03)}
+const SOUNDS={
+  cloche:{n:'🔔 Cloche',v:[90,60,90],f:()=>{[880,1320,1760].forEach((h,i)=>tone(h,i*.12,.5,'sine',.26))}},
+  bip:{n:'📟 Bip',v:[110,50,110],f:()=>{[760,760].forEach((h,i)=>tone(h,i*.17,.12,'square',.22))}},
+  arpege:{n:'🎵 Arpège',v:[70],f:()=>{[523,659,784,1047].forEach((h,i)=>tone(h,i*.1,.26,'triangle',.23))}},
+  carillon:{n:'🎐 Carillon',v:[60,40,60],f:()=>{[1047,784,659,523].forEach((h,i)=>tone(h,i*.13,.5,'sine',.23))}},
+  alarme:{n:'🚨 Alarme',v:[90,60,90,60,240],f:()=>{for(let k=0;k<2;k++)[0,1,2].forEach(i=>tone(784+i*196,k*.62+i*.14,.14,'square',.3))}},
+  retro:{n:'🎮 Rétro 8-bit',v:[40,30,40],f:()=>{[392,523,659,523,784].forEach((h,i)=>tone(h,i*.08,.09,'square',.2))}},
+  double:{n:'🔵 Double ding',v:[80,80,80],f:()=>{[988,1319].forEach((h,i)=>tone(h,i*.18,.22,'sine',.27))}}
+};
+function playSnd(name){if(!S.sound)return;try{if(!AX)AX=new(window.AudioContext||window.webkitAudioContext)();if(AX.state==='suspended')AX.resume()}catch(e){}const s=SOUNDS[name]||SOUNDS.cloche;try{navigator.vibrate&&navigator.vibrate(s.v)}catch(e){}try{if(AX)s.f()}catch(e){}}
+function testSnd(id){const name=$(id).value;const was=S.sound;S.sound=true;playSnd(name);S.sound=was}
+
 /* déroulé visible de l'analyse approfondie */
 const STEP_MSG=['Connexion aux données du marché…','Lecture des bougies M1 & M5…','Calibrage des indicateurs…'];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -796,7 +825,7 @@ async function scan(){
       st.className='status '+(buy?'buy':'sell');st.textContent=(buy?'ACHAT (CALL)':'VENTE (PUT)')+' — '+a.str;
       $('why').textContent=S.machine?gate.why:a.why.join(' · ');
       const t0=sec<=20?cur:cur+60000;S.last={t0,dir:a.dir,str:a.str};
-      if(!S.tradeLog.some(t=>t.pair===S.pair&&t.t0===t0)){S.tradeLog.unshift({id:Date.now(),pair:S.pair,dir:a.dir,score:a.score,str:a.str,t0,res:null});saveLog();renderLog();renderStats();renderFeed();if(a.str==='FORT')alarm();else if(a.str==='MOYEN')beep(a.dir)}
+      if(!S.tradeLog.some(t=>t.pair===S.pair&&t.t0===t0)){S.tradeLog.unshift({id:Date.now(),pair:S.pair,dir:a.dir,score:a.score,str:a.str,t0,res:null});saveLog();renderLog();renderStats();renderFeed();if(a.str!=='FAIBLE')playSnd(S.sigSnd)}
       }
     }
     if(!fake)resolve(S.pair,cs);
@@ -888,8 +917,8 @@ setInterval(()=>{
   const e=$('entry');if(!S.last){return}
   const toStart=(S.last.t0-now)/1000,end=(S.last.t0+(S.dur>60?S.dur:60)*1000-now)/1000;
   if(end<=0){e.className='entry';e.textContent='Terminé · voir le journal';S.last=null;return}
-  if(toStart>0){e.className='entry wait';e.textContent='⏳ Entre dans '+fmt(toStart)+'s (prochaine bougie)'}
-  else if(-toStart<=20){e.className='entry ok';e.textContent='✅ ENTRE MAINTENANT · '+(S.dur>=60?(S.dur/60)+' min':S.dur+' sec')}
+  if(toStart>0){e.className='entry wait';e.textContent='⏳ Entre dans '+fmt(toStart)+'s (prochaine bougie)';S.last.snd=false}
+  else if(-toStart<=20){e.className='entry ok';e.textContent='✅ ENTRE MAINTENANT · '+(S.dur>=60?(S.dur/60)+' min':S.dur+' sec');if(!S.last.snd&&S.last.str!=='FAIBLE'){S.last.snd=true;playSnd(S.entSnd)}}
   else{e.className='entry';e.textContent='Fenêtre passée · résultat dans '+fmt(end)+'s'}
 },250);
 
