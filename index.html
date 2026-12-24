@@ -211,6 +211,32 @@ main{animation:appear .8s cubic-bezier(.2,.7,.3,1) both}
 .mbar i{position:relative;overflow:hidden}
 .mbar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.38),transparent);transform:translateX(-120%);animation:shimmer 3s ease-in-out infinite}
 @keyframes shimmer{0%{transform:translateX(-120%)}55%,100%{transform:translateX(320%)}}
+#sigcard{width:100%;max-width:400px;margin:4px auto 0}#sigcard:empty{display:none}
+.sc{background:linear-gradient(180deg,#15131b,#100e15);border:1px solid rgba(227,192,106,.18);border-radius:18px;padding:14px;animation:scin .4s ease both}
+@keyframes scin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.sc-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.sc-pair{font-weight:800;font-size:15px}.sc-tag{font-size:10px;font-weight:700;letter-spacing:.5px;padding:3px 7px;border-radius:7px;background:rgba(255,255,255,.08);color:#b9c0c6}
+.sc-rdy{margin-left:auto;font-size:10px;font-weight:800;letter-spacing:1px;color:#e7c879;border:1px solid rgba(227,192,106,.4);border-radius:20px;padding:3px 10px}
+.sc-box{display:flex;align-items:center;gap:14px;border-radius:14px;padding:16px 18px;margin-bottom:12px;border:1px solid}
+.sc-box.buy{background:radial-gradient(120% 120% at 20% 20%,rgba(45,255,160,.16),rgba(45,255,160,.05));border-color:rgba(45,255,160,.4)}
+.sc-box.sell{background:radial-gradient(120% 120% at 20% 20%,rgba(255,77,106,.16),rgba(255,77,106,.05));border-color:rgba(255,77,106,.4)}
+.sc-ic{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none;border:2px solid}
+.sc-box.buy .sc-ic{color:#2dffa0;border-color:#2dffa0}.sc-box.sell .sc-ic{color:#ff4d6a;border-color:#ff4d6a}
+.sc-dir{font-size:28px;font-weight:800;line-height:1;letter-spacing:1px}.sc-box.buy .sc-dir{color:#5fffbe}.sc-box.sell .sc-dir{color:#ff7a92}
+.sc-sub{font-size:11.5px;color:var(--dim);margin-top:6px}
+.sc-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
+.sc-t{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);border-radius:11px;padding:9px 11px}
+.sc-t .k{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px}.sc-t .v{font-weight:700;font-size:15px;margin-top:3px}
+.sc-t .v.up{color:#2dffa0}.sc-t .v.dn{color:#ff4d6a}
+.sc-relrow{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--dim)}
+.sc-relv{font-family:ui-monospace,Menlo,monospace;font-weight:800;font-size:14px}
+.sc-bar{height:6px;border-radius:6px;background:rgba(255,255,255,.08);margin:6px 0 10px;overflow:hidden}
+.sc-bar i{display:block;height:100%;border-radius:6px}
+.sc-time{text-align:center;font-size:11px;color:var(--dim);font-family:ui-monospace,Menlo,monospace;margin-bottom:10px}
+.sc-po{display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(180deg,#f0d690,#d6a84a);color:#201703;font-weight:800;font-size:15px;padding:14px;border-radius:12px;text-decoration:none}
+.sc-po:active{transform:scale(.99)}
+.sc-new{width:100%;margin-top:9px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:var(--tx);font-weight:700;font-size:13px;padding:11px;border-radius:12px;cursor:pointer}
+.sc-note{font-size:10.5px;color:var(--dim);margin-top:10px;line-height:1.5;text-align:center}
 </style>
 </head>
 <body>
@@ -237,6 +263,7 @@ main{animation:appear .8s cubic-bezier(.2,.7,.3,1) both}
   <div class="vsub" id="vsub">Choisis une paire et une durée, puis « Analyser »</div>
   <div class="rel" id="rel"></div>
   <div class="rel" id="stab"></div>
+  <div id="sigcard"></div>
 
   <div class="chartcard"><div class="lbl">GRAPHIQUE M1 · BOUGIES RÉELLES</div><div class="pxl" id="pxl">—</div><canvas id="cv"></canvas><div class="dot" id="pxdot"></div><div id="durbar"><i></i></div><div id="durtxt"></div><div id="beam"></div></div>
 
@@ -489,7 +516,7 @@ function analyse(cs,cs5){const n=cs.length,cl=cs.map(x=>x.c),px=cl[n-1],A=atr(cs
     {l:'Force de tendance (ADX)',v:AD.toFixed(0)+(strong?' · forte':' · faible'),d:strong?dir:0},
   ];
   const last=cs[n-1],lastDir=last.c>last.o?1:last.c<last.o?-1:0;
-  return{dir,score,gap,str,adx:AD,m5,flat,px,steps,trendDir:trend,lastDir,pat:P?P.n:null,rsi:Math.round(R),macdS:MH>0?1:MH<0?-1:0,stoch:Math.round(K),why:why.filter(w=>w.d===dir).map(w=>w.t).slice(0,4).concat(ex)}}
+  return{dir,score,gap,str,adx:AD,m5,flat,px,steps,trendDir:trend,lastDir,pat:P?P.n:null,rsi:Math.round(R),macdS:MH>0?1:MH<0?-1:0,stoch:Math.round(K),atrv:A,lvD:lv?lv.d:null,lvT:lv?lv.t:null,lvP:lv?lv.p:null,why:why.filter(w=>w.d===dir).map(w=>w.t).slice(0,4).concat(ex)}}
 
 /* stats + journal */
 function rate(list){const d=list.filter(t=>t.res==='win'||t.res==='loss'),w=d.filter(t=>t.res==='win').length;return d.length?Math.round(w/d.length*100)+'%':'—'}
@@ -578,6 +605,34 @@ function fillPanel(a){
     const rt=R>70?'suracheté':R<30?'survendu':'neutre',st=K>80?'haut':K<20?'bas':'milieu';
     $('poind').innerHTML='<div class="hd">📊 INDICATEURS · comme ta plateforme PO</div>RSI 14 : <b>'+R+'</b> ('+rt+')<br>Stochastic 5,3,3 : %K <b>'+K+'</b> / %D <b>'+D+'</b> ('+st+')'+(S.otc?'<br><span style="color:var(--am)">⚠ calculé sur le marché réel — l\'OTC de PO peut différer</span>':'<br><span style="color:#6a7">Compare ces chiffres à ceux sous ton graphe PO.</span>');}
   $('cards').classList.add('show');$('conf').classList.add('show');
+}
+function renderCard(a){
+  const pt=S.pair.includes('JPY')?0.001:0.00001,buy=a.dir>0,amp=Math.round(a.atrv/pt);
+  const lvTxt=a.lvD!=null?(Math.round(a.lvD/pt)+' pts '+(a.px>=a.lvP?'au-dessus':'sous')+' '+(a.lvT==='sup'?'support':'résist.')):'aucun proche';
+  const trTxt=a.m5>0?'Haussière ↑':a.m5<0?'Baissière ↓':'Plate ·',trCls=a.m5>0?'up':a.m5<0?'dn':'';
+  const ri=relInfo(S.pair,a.str);let relV,relW,relC;
+  if(ri.s==='un'){relV='à backtester';relW=a.str==='FORT'?70:a.str==='MOYEN'?52:34;relC='linear-gradient(90deg,#6a6456,#9a917f)';}
+  else{relV=ri.rate+'%';relW=ri.rate;relC=ri.s==='ok'?'linear-gradient(90deg,#1c8f5f,#2dffa0)':'linear-gradient(90deg,#8a2d3e,#ff4d6a)';}
+  const d=new Date(),tm=[d.getUTCHours(),d.getUTCMinutes(),d.getUTCSeconds()].map(x=>String(x).padStart(2,'0')).join(':');
+  const dr=DUR.find(x=>x[1]===S.dur),drTxt=dr?dr[0]:S.dur+'s';
+  const rdy=a.str==='FORT'?'SIGNAL FORT':a.str==='MOYEN'?'SIGNAL PRÊT':'FAIBLE · prudence';
+  const po='https://pocketoption.com/';
+  $('sigcard').innerHTML='<div class="sc">'+
+    '<div class="sc-top"><span class="sc-pair">'+S.fl+' '+esc(S.pair.replace(' (OTC)',''))+'</span>'+(S.otc?'<span class="sc-tag">OTC</span>':'')+'<span class="sc-tag">'+esc(drTxt)+'</span><span class="sc-rdy">'+rdy+'</span></div>'+
+    '<div class="sc-box '+(buy?'buy':'sell')+'"><div class="sc-ic">'+(buy?'↗':'↘')+'</div><div><div class="sc-dir">'+(buy?'PLUS HAUT':'PLUS BAS')+'</div><div class="sc-sub">Ouvre « '+(buy?'Plus haut':'Plus bas')+' » sur '+esc(drTxt)+' dans Pocket Option</div></div></div>'+
+    '<div class="sc-grid">'+
+      '<div class="sc-t"><div class="k">Tendance · fond M5</div><div class="v '+trCls+'">'+trTxt+'</div></div>'+
+      '<div class="sc-t"><div class="k">Support / résist.</div><div class="v">'+lvTxt+'</div></div>'+
+      '<div class="sc-t"><div class="k">Momentum · RSI</div><div class="v">RSI '+a.rsi+'</div></div>'+
+      '<div class="sc-t"><div class="k">Amplitude (ATR)</div><div class="v">±'+amp+' pts</div></div>'+
+    '</div>'+
+    '<div class="sc-relrow"><span>Fiabilité <span style="opacity:.65">(vrai backtest)</span></span><span class="sc-relv">'+relV+'</span></div>'+
+    '<div class="sc-bar"><i style="width:'+relW+'%;background:'+relC+'"></i></div>'+
+    '<div class="sc-time">Heure actuelle (UTC) : '+tm+'</div>'+
+    '<a class="sc-po" href="'+po+'" target="_blank" rel="noopener">↗ Ouvrir Pocket Option</a>'+
+    '<button class="sc-new" onclick="scan()">⟳ Nouveau signal</button>'+
+    '<div class="sc-note">⚠ La fiabilité vient de TON backtest réel, pas d\'une promesse. En M1 même les meilleurs tournent autour de 50 % — n\'investis jamais ce que tu ne peux pas perdre.</div>'+
+    '</div>';
 }
 function renderLog(){const l=$('log');if(!S.tradeLog.length){l.innerHTML='<div class="hint">Aucun signal enregistré.</div>';return}
   l.innerHTML=S.tradeLog.slice(0,15).map(t=>'<div class="li"><span class="d '+(t.dir>0?'buy':'sell')+'">'+(t.dir>0?'CALL':'PUT')+'</span><span class="p">'+esc(t.pair)+' · '+new Date(t.t0).toTimeString().slice(0,5)+' · '+t.str+'</span><span class="rs '+(t.res||'')+'" onclick="cycle('+t.id+')">'+(t.res==='win'?'GAGNÉ':t.res==='loss'?'PERDU':t.res==='tie'?'NUL':'…')+'</span></div>').join('')}
@@ -673,7 +728,7 @@ async function revealSteps(a){const box=$('steps');box.innerHTML='';box.classLis
 async function scan(){
   if(S.busy)return;S.busy=true;const st=$('status'),ns=$('navscan'),sb=$('scanbtn');ns.style.opacity=.5;if(sb){sb.disabled=true;sb.textContent='⚙ ANALYSE…'}
   const g=$('gem'),vd=$('verdict'),vs=$('vsub');g.className='gem run';$('steps').classList.remove('show');$('steps').innerHTML='';
-  vd.className='verdict wait';vd.textContent='ANALYSE…';vs.textContent='Analyse approfondie en cours';$('beam').classList.add('on');stopDur();S.entry=null;$('rel').innerHTML='';$('stab').innerHTML='';$('poind').innerHTML='';
+  vd.className='verdict wait';vd.textContent='ANALYSE…';vs.textContent='Analyse approfondie en cours';$('beam').classList.add('on');stopDur();S.entry=null;$('rel').innerHTML='';$('stab').innerHTML='';$('poind').innerHTML='';$('sigcard').innerHTML='';
   try{
     for(let i=0;i<3;i++){st.className='status go';st.textContent=STEP_MSG[i];tick(440);await sleep(460)}
     const {cs,cs5,fake}=await getCandles(S.sym);S.cs=cs;S.cs5=cs5;S.fake=fake;setChip();
@@ -707,7 +762,7 @@ async function scan(){
       const buy=a.dir>0;g.className='gem '+(buy?'buy':'sell')+' flash';setTimeout(()=>g.classList.remove('flash'),950);
       vd.className='verdict big '+(buy?'buy':'sell');vd.textContent=buy?'▲ CALL':'▼ PUT';setTimeout(()=>vd.classList.remove('big'),820);goldBurst();
       if(a.str!=='FAIBLE')startDur(S.dur);
-      S.entry={dir:a.dir};if(!fake)drawChart(cs);
+      S.entry={dir:a.dir};if(!fake)drawChart(cs);renderCard(a);
       const e=$('edge');e.className=buy?'buy':'sell';void e.offsetWidth;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1000);
       try{navigator.vibrate&&navigator.vibrate(buy?[50,40,50,40,180]:[260,70,140])}catch(_){}
       vs.textContent=(S.machine?'✅ ENTRER · edge validé · ':'')+a.str+(a.str==='FAIBLE'?' · ne pas entrer':'')+(S.otc?' · ⚠ réf. marché réel, l\'OTC peut différer':'');$('rel').innerHTML=relText(a);
