@@ -534,7 +534,8 @@ function analyse(cs,cs5){const n=cs.length,cl=cs.map(x=>x.c),px=cl[n-1],A=atr(cs
     {l:'Heikin-Ashi',v:(HA.dir>0?'haussier':HA.dir<0?'baissier':'neutre')+(HA.streak>1?' ×'+HA.streak:''),d:HA.dir},
   ];
   const last=cs[n-1],lastDir=last.c>last.o?1:last.c<last.o?-1:0;
-  return{dir,score,gap,str,adx:AD,m5,flat,px,steps,trendDir:trend,lastDir,pat:P?P.n:null,rsi:Math.round(R),macdS:MH>0?1:MH<0?-1:0,stoch:Math.round(K),atrv:A,lvD:lv?lv.d:null,lvT:lv?lv.t:null,lvP:lv?lv.p:null,why:why.filter(w=>w.d===dir).map(w=>w.t).slice(0,4).concat(ex)}}
+  const confVotes=steps.filter(s=>s.d!==0),confAgree=confVotes.filter(s=>s.d===dir).length,confTot=confVotes.length;
+  return{dir,score,gap,str,adx:AD,m5,flat,px,steps,conf:{a:confAgree,t:confTot},trendDir:trend,lastDir,pat:P?P.n:null,rsi:Math.round(R),macdS:MH>0?1:MH<0?-1:0,stoch:Math.round(K),atrv:A,lvD:lv?lv.d:null,lvT:lv?lv.t:null,lvP:lv?lv.p:null,why:why.filter(w=>w.d===dir).map(w=>w.t).slice(0,4).concat(ex)}}
 
 /* stats + journal */
 function rate(list){const d=list.filter(t=>t.res==='win'||t.res==='loss'),w=d.filter(t=>t.res==='win').length;return d.length?Math.round(w/d.length*100)+'%':'—'}
@@ -648,6 +649,9 @@ function renderCard(a){
       '<div class="sc-t"><div class="k">Momentum · RSI</div><div class="v">RSI '+a.rsi+'</div></div>'+
       '<div class="sc-t"><div class="k">Amplitude (ATR)</div><div class="v">±'+amp+' pts</div></div>'+
     '</div>'+
+    '<div class="sc-relrow"><span>Confluence <span style="opacity:.65">(indicateurs d\'accord)</span></span><span class="sc-relv">'+a.conf.a+'/'+a.conf.t+'</span></div>'+
+    '<div class="sc-bar"><i style="width:'+(a.conf.t?Math.round(a.conf.a/a.conf.t*100):0)+'%;background:linear-gradient(90deg,#1c8f5f,#2dffa0)"></i></div>'+
+    '<div class="sc-note" style="margin-top:0;margin-bottom:9px;text-align:left"><span style="color:var(--dim)">'+a.conf.a+' des '+a.conf.t+' indicateurs lus pointent dans ce sens. Plus c\'est haut, plus le signal est cohérent — mais ce n\'est <b>pas</b> une probabilité de gain.</span></div>'+
     '<div class="sc-relrow"><span>Fiabilité <span style="opacity:.65">(vrai backtest)</span></span><span class="sc-relv">'+relV+'</span></div>'+
     '<div class="sc-bar"><i style="width:'+relW+'%;background:'+relC+'"></i></div>'+
     '<div class="sc-note" style="margin-top:0;margin-bottom:9px;text-align:left">'+relMsg+'</div>'+
