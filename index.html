@@ -756,6 +756,7 @@ const SOUNDS={
 };
 function playSnd(name){if(!S.sound)return;try{if(!AX)AX=new(window.AudioContext||window.webkitAudioContext)();if(AX.state==='suspended')AX.resume()}catch(e){}const s=SOUNDS[name]||SOUNDS.cloche;try{navigator.vibrate&&navigator.vibrate(s.v)}catch(e){}try{if(AX)s.f()}catch(e){}}
 function testSnd(id){const name=$(id).value;const was=S.sound;S.sound=true;playSnd(name);S.sound=was}
+function scheduleEntrySound(t0,str){if(S.entTimer){clearTimeout(S.entTimer);S.entTimer=null}if(str==='FAIBLE')return;const delay=Math.max(0,t0-Date.now());S.entTimer=setTimeout(()=>{if(S.last&&!S.last.snd){S.last.snd=true;playSnd(S.entSnd)}},delay)}
 
 /* déroulé visible de l'analyse approfondie */
 const STEP_MSG=['Connexion aux données du marché…','Lecture des bougies M1 & M5…','Calibrage des indicateurs…'];
@@ -824,7 +825,7 @@ async function scan(){
       vs.textContent=(S.machine?'✅ ENTRER · edge validé · ':'')+a.str+(a.str==='FAIBLE'?' · ne pas entrer':'')+(S.otc?' · ⚠ réf. marché réel, l\'OTC peut différer':'');$('rel').innerHTML=relText(a);
       st.className='status '+(buy?'buy':'sell');st.textContent=(buy?'ACHAT (CALL)':'VENTE (PUT)')+' — '+a.str;
       $('why').textContent=S.machine?gate.why:a.why.join(' · ');
-      const t0=sec<=20?cur:cur+60000;S.last={t0,dir:a.dir,str:a.str};
+      const t0=sec<=20?cur:cur+60000;S.last={t0,dir:a.dir,str:a.str,snd:false};scheduleEntrySound(t0,a.str);
       if(!S.tradeLog.some(t=>t.pair===S.pair&&t.t0===t0)){S.tradeLog.unshift({id:Date.now(),pair:S.pair,dir:a.dir,score:a.score,str:a.str,t0,res:null});saveLog();renderLog();renderStats();renderFeed();if(a.str!=='FAIBLE')playSnd(S.sigSnd)}
       }
     }
