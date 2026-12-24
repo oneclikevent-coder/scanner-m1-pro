@@ -337,14 +337,6 @@ main{animation:appear .8s cubic-bezier(.2,.7,.3,1) both}
   <div class="hint" id="kinfo"></div>
   <button class="btn p" onclick="saveKey()">Sauvegarder</button>
   <button class="btn o" onclick="testKey()">Tester la clé</button>
-  <div class="lab" style="margin-top:18px">🏦 Source OANDA <span style="color:var(--dim);text-transform:none;letter-spacing:0">· optionnel, pas de limite</span></div>
-  <input id="otok" type="password" placeholder="OANDA_API_TOKEN" autocomplete="off">
-  <input id="oacc" type="text" placeholder="OANDA_ACCOUNT_ID (ex. 101-001-1234567-001)" autocomplete="off" style="margin-top:8px">
-  <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--dim);margin-top:8px"><input type="checkbox" id="olive" style="width:20px;height:20px;margin:0" onchange="saveOanda()"> Compte <b>LIVE</b> ⚠ (sinon <b>practice</b> = démo, recommandé)</label>
-  <div class="hint" id="oinfo"></div>
-  <button class="btn p" onclick="saveOanda()">Sauvegarder OANDA</button>
-  <button class="btn o" onclick="testOanda()">Tester OANDA</button>
-  <p class="hint">Alternative à TwelveData, <b>sans limite de requêtes</b> (mieux pour le direct). ⚠ L'API OANDA est faite pour un serveur : le navigateur peut la <b>bloquer (CORS)</b> — clique « Tester OANDA » pour voir. Si bloqué, ORION reste sur TwelveData, rien ne casse. Utilise un compte <b>practice</b>. Ta clé reste dans TON navigateur, jamais envoyée ailleurs.</p>
   <div class="lab" style="margin-top:16px">Payout du broker (%)</div>
   <input id="payout" type="number" min="10" max="99" placeholder="90" onchange="savePayout()" inputmode="numeric">
   <p class="hint">Sert à juger si un signal est <b>rentable</b>. PO réel ≈ <b>59</b>, OTC ≈ <b>92</b>. Seuil de rentabilité = 100 ÷ (100 + payout).</p>
@@ -449,7 +441,7 @@ function load(){S.key=ld('ob_key','');S.auto=+ld('ob_auto',0)!==0;S.dur=+ld('ob_
   try{const sw=JSON.parse(ld('ob_swarm','null'));if(sw&&Array.isArray(sw.seq))S.swarm={seq:sw.seq,pay:+sw.pay||92,stake:+sw.stake||250}}catch(e){}
   S.machine=+ld('ob_machine',0)!==0;S.relMin=Math.max(50,Math.min(95,+ld('ob_relmin',55)||55));
   S.sound=+ld('ob_sound',1)!==0;S.sigSnd=ld('ob_sigsnd','cloche');S.entSnd=ld('ob_entsnd','alarme');
-  S.oTok=ld('ob_otok','');S.oAcc=ld('ob_oacc','');S.oLive=+ld('ob_olive',0)!==0;}
+  S.oTok='';S.oAcc='';S.oLive=false;try{localStorage.removeItem('ob_otok');localStorage.removeItem('ob_oacc');localStorage.removeItem('ob_olive')}catch(e){}}
 function hasO(){return !!(S.oTok&&S.oAcc)}
 function oandaHost(){return S.oLive?'https://api-fxtrade.oanda.com':'https://api-fxpractice.oanda.com'}
 function oandaSym(s){return s.replace(' (OTC)','').replace('/','_')}
@@ -464,7 +456,7 @@ function saveLog(){sv('ob_log',JSON.stringify(S.tradeLog.slice(0,300)))}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
 /* sheets */
-function openS(n){$('s-'+n).classList.add('open');if(n==='set'){$('k').value=S.key;$('auto').checked=S.auto;$('machine').checked=S.machine;$('payout').value=S.payout;$('relmin').value=S.relMin;$('sndon').checked=S.sound;$('sigsnd').value=S.sigSnd;$('entsnd').value=S.entSnd;$('otok').value=S.oTok;$('oacc').value=S.oAcc;$('olive').checked=S.oLive;setChip()}if(n==='swarm'){$('sw-pay').value=S.swarm.pay;$('sw-stake').value=S.swarm.stake;renderSwarm()}if(n==='multi')renderSession()}
+function openS(n){$('s-'+n).classList.add('open');if(n==='set'){$('k').value=S.key;$('auto').checked=S.auto;$('machine').checked=S.machine;$('payout').value=S.payout;$('relmin').value=S.relMin;$('sndon').checked=S.sound;$('sigsnd').value=S.sigSnd;$('entsnd').value=S.entSnd;setChip()}if(n==='swarm'){$('sw-pay').value=S.swarm.pay;$('sw-stake').value=S.swarm.stake;renderSwarm()}if(n==='multi')renderSession()}
 function toggleMachine(){S.machine=$('machine').checked;sv('ob_machine',S.machine?1:0);setChip()}
 function machineGate(a){
   if(a.flat)return{go:false,why:'Marché plat — aucune structure exploitable. La machine attend.'};
