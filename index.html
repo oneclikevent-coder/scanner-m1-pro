@@ -405,9 +405,14 @@ main{animation:appear .8s cubic-bezier(.2,.7,.3,1) both}
 // [nom affiché, drapeau, symbole TwelveData, OTC?]
 const PAIRS=[
  ['EUR/USD','🇪🇺','EUR/USD',false],['GBP/USD','🇬🇧','GBP/USD',false],['USD/JPY','🇯🇵','USD/JPY',false],['AUD/USD','🇦🇺','AUD/USD',false],
- ['USD/CAD','🇨🇦','USD/CAD',false],['EUR/JPY','🇪🇺','EUR/JPY',false],['GBP/JPY','🇬🇧','GBP/JPY',false],['NZD/USD','🇳🇿','NZD/USD',false],
+ ['USD/CAD','🇨🇦','USD/CAD',false],['USD/CHF','🇺🇸','USD/CHF',false],['NZD/USD','🇳🇿','NZD/USD',false],['EUR/GBP','🇪🇺','EUR/GBP',false],
+ ['EUR/JPY','🇪🇺','EUR/JPY',false],['GBP/JPY','🇬🇧','GBP/JPY',false],['AUD/JPY','🇦🇺','AUD/JPY',false],['CAD/JPY','🇨🇦','CAD/JPY',false],
+ ['CHF/JPY','🇨🇭','CHF/JPY',false],['NZD/JPY','🇳🇿','NZD/JPY',false],['EUR/CHF','🇪🇺','EUR/CHF',false],['EUR/AUD','🇪🇺','EUR/AUD',false],
+ ['GBP/AUD','🇬🇧','GBP/AUD',false],['EUR/CAD','🇪🇺','EUR/CAD',false],['GBP/CHF','🇬🇧','GBP/CHF',false],['AUD/CAD','🇦🇺','AUD/CAD',false],
  ['EUR/USD (OTC)','🇪🇺','EUR/USD',true],['GBP/USD (OTC)','🇬🇧','GBP/USD',true],['USD/JPY (OTC)','🇯🇵','USD/JPY',true],['AUD/USD (OTC)','🇦🇺','AUD/USD',true],
- ['USD/CAD (OTC)','🇨🇦','USD/CAD',true],['EUR/JPY (OTC)','🇪🇺','EUR/JPY',true],['GBP/JPY (OTC)','🇬🇧','GBP/JPY',true],['NZD/USD (OTC)','🇳🇿','NZD/USD',true]];
+ ['USD/CAD (OTC)','🇨🇦','USD/CAD',true],['USD/CHF (OTC)','🇺🇸','USD/CHF',true],['NZD/USD (OTC)','🇳🇿','NZD/USD',true],['EUR/GBP (OTC)','🇪🇺','EUR/GBP',true],
+ ['EUR/JPY (OTC)','🇪🇺','EUR/JPY',true],['GBP/JPY (OTC)','🇬🇧','GBP/JPY',true],['AUD/JPY (OTC)','🇦🇺','AUD/JPY',true],['CAD/JPY (OTC)','🇨🇦','CAD/JPY',true],
+ ['NZD/JPY (OTC)','🇳🇿','NZD/JPY',true],['EUR/CHF (OTC)','🇪🇺','EUR/CHF',true],['EUR/AUD (OTC)','🇪🇺','EUR/AUD',true],['GBP/AUD (OTC)','🇬🇧','GBP/AUD',true]];
 const DUR=[['5 sec',5],['15 sec',15],['30 sec',30],['1 min',60],['3 min',180],['5 min',300]];
 const $=id=>document.getElementById(id);
 const S={pair:'EUR/USD',fl:'🇪🇺',sym:'EUR/USD',otc:false,dur:60,key:'',auto:false,autoM:-1,busy:false,cache:{},cache5:{},tradeLog:[],last:null,fake:true,cs:[],cs5:[],payout:90,bt:{},swarm:{seq:[],pay:92,stake:250},machine:false,stab:{},relMin:55,sound:true,sigSnd:'cloche',entSnd:'alarme'};
