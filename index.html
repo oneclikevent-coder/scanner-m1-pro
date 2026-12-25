@@ -292,6 +292,37 @@ main{animation:appear .8s cubic-bezier(.2,.7,.3,1) both}
 .sc-po:active{transform:scale(.99)}
 .sc-new{width:100%;margin-top:9px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:var(--tx);font-weight:700;font-size:13px;padding:11px;border-radius:12px;cursor:pointer}
 .sc-note{font-size:10.5px;color:var(--dim);margin-top:10px;line-height:1.5;text-align:center}
+
+/* petits téléphones */
+@media (max-width:360px){
+  main{padding-left:13px;padding-right:13px}
+  .verdict.buy,.verdict.sell{font-size:33px;letter-spacing:4px;padding:5px 16px}
+  .sc-dir{font-size:25px;letter-spacing:.5px}
+  .sc-ic{width:46px;height:46px;font-size:22px}
+  .sc-head{gap:11px}
+  .sc-stat{font-size:10px}
+  .sc-chk{padding:8px 9px;gap:6px}
+  .sc-chk .cl{font-size:10.5px}
+  .sc-chk .ci{font-size:13px}
+  .sc-chk .cm{font-size:13px}
+  .sc-checks{gap:6px}
+  .sc-t .v{font-size:13.5px}
+  .sc-t{padding:8px 9px}
+  .durow .dur{font-size:12px;padding:9px 1px}
+  .scanc-t{font-size:13px}.scanc-s{font-size:11px}
+  .lab{font-size:10px}
+}
+/* très petits */
+@media (max-width:330px){
+  .verdict.buy,.verdict.sell{font-size:29px;letter-spacing:3px}
+  .sc-dir{font-size:22px}
+  .sc-chk .cl{font-size:10px}
+  .sc-checks,.sc-grid{grid-template-columns:1fr 1fr}
+}
+/* grands écrans : colonne centrée confortable */
+@media (min-width:560px){
+  main{align-items:center}
+}
 </style>
 </head>
 <body>
