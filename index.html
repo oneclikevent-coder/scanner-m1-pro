@@ -37,9 +37,10 @@ main{flex:1;overflow-y:auto;padding:0 18px calc(96px + env(safe-area-inset-botto
 .sel .fl{width:26px;height:26px;border-radius:50%;background:var(--pn2);display:flex;align-items:center;justify-content:center;font-size:13px}
 .sel .nm{flex:1;font-weight:700}.sel .ch{color:var(--dim);font-size:18px}
 .grid{width:100%;max-width:420px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:8px}
-.durow{width:100%;max-width:420px;display:flex;gap:8px;overflow-x:auto;padding:2px 2px 7px;margin-top:8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.durow{width:100%;max-width:420px;display:flex;gap:5px;overflow-x:auto;background:var(--pn);border:1px solid var(--ln);border-radius:13px;padding:5px;margin-top:8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .durow::-webkit-scrollbar{display:none}
-.durow .dur{flex:0 0 auto;padding:11px 17px;font-size:13px;white-space:nowrap}
+.durow .dur{flex:1 1 0;min-width:42px;padding:9px 4px;font-size:13px;font-weight:700;border-radius:9px;border:1px solid transparent;background:transparent;box-shadow:none;text-align:center;white-space:nowrap}
+.durow .dur.on{background:linear-gradient(180deg,rgba(47,157,255,.24),rgba(47,157,255,.08));border-color:transparent;box-shadow:none;color:var(--cy)}
 .dur{padding:15px 6px;border-radius:14px;background:var(--pn);border:1px solid var(--ln);color:var(--tx);font-size:14px;font-weight:600;cursor:pointer;text-align:center}
 .dur.on{background:linear-gradient(180deg,rgba(47,157,255,.18),rgba(47,157,255,.06));border-color:var(--cy);color:var(--cy)}
 .conf{width:100%;max-width:420px;margin-top:14px;display:none}
@@ -984,7 +985,7 @@ function buildPairs(){let h='',sep=false;PAIRS.forEach((row,i)=>{const[p,f,,otc]
   h+='<div class="pair'+(p===S.pair?' on':'')+'" onclick="pickPair('+i+')"><div class="fl">'+f+'</div><div class="nm">'+p+'</div>'+(p===S.pair?'<span>✓</span>':'')+'</div>'});
   $('pairlist').innerHTML=h}
 function pickPair(i){const[p,f,sym,otc]=PAIRS[i];S.pair=p;S.fl=f;S.sym=sym;S.otc=otc;sv('ob_pair',p);$('selnm').textContent=p;$('selfl').textContent=f;buildPairs();closeS();S.last=null;if(S.key&&!S.busy)scan()}
-function buildDurs(){$('durs').innerHTML=DUR.map(([l,s])=>'<div class="dur'+(s===S.dur?' on':'')+'" onclick="pickDur('+s+')">'+l+'</div>').join('')}
+function buildDurs(){$('durs').innerHTML=DUR.map(([l,s])=>{const sh=s<60?s+'s':(s/60)+'m';return '<div class="dur'+(s===S.dur?' on':'')+'" onclick="pickDur('+s+')">'+sh+'</div>'}).join('')}
 function pickDur(s){S.dur=s;sv('ob_dur',s);buildDurs()}
 
 /* mise à jour du prix en direct */
