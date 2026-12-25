@@ -256,6 +256,8 @@ main{animation:appear .8s cubic-bezier(.2,.7,.3,1) both}
 .sc-stat{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--dim);margin-bottom:11px;text-align:center;letter-spacing:.2px}
 .sc-stat b{color:#cfd6df}.sc-stat .cup{color:#2dffa0}.sc-stat .cdn{color:#ff4d6a}
 .sc-sub{font-size:11.5px;color:var(--dim);margin-top:6px}
+.sc-reads{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;letter-spacing:.7px;color:var(--dim);text-transform:uppercase;margin:6px 0 8px;padding-top:9px;border-top:1px solid rgba(255,255,255,.07)}
+.sc-reads-n{font-weight:700;opacity:.65;letter-spacing:0;text-transform:none}
 .sc-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
 .sc-t{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);border-radius:11px;padding:9px 11px}
 .sc-t .k{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px}.sc-t .v{font-weight:700;font-size:15px;margin-top:3px}
@@ -753,19 +755,19 @@ function renderCard(a){
       '<div class="sc-str-bar"><i style="width:'+strPct+'%;background:'+strCol+'"></i></div></div>'+
       '<div class="sc-cta">Ouvre « '+(buy?'Plus haut':'Plus bas')+' » sur '+esc(drTxt)+' dans Pocket Option</div>'+
     '</div>'+
-    '<div class="sc-grid">'+
-      '<div class="sc-t"><div class="k">Tendance · fond M5</div><div class="v '+trCls+'">'+trTxt+'</div></div>'+
-      '<div class="sc-t"><div class="k">Support / résist.</div><div class="v">'+lvTxt+'</div></div>'+
-      '<div class="sc-t"><div class="k">Momentum · RSI</div><div class="v">RSI '+a.rsi+'</div></div>'+
-      '<div class="sc-t"><div class="k">Amplitude (ATR)</div><div class="v">±'+amp+' pts</div></div>'+
-    '</div>'+
     '<div class="sc-relrow"><span>Confluence <span style="opacity:.65">(indicateurs d\'accord)</span></span><span class="sc-relv">'+a.conf.a+'/'+a.conf.t+'</span></div>'+
     '<div class="sc-bar"><i style="width:'+(a.conf.t?Math.round(a.conf.a/a.conf.t*100):0)+'%;background:linear-gradient(90deg,#1c8f5f,#2dffa0)"></i></div>'+
     '<div class="sc-note" style="margin-top:0;margin-bottom:9px;text-align:left"><span style="color:var(--dim)">'+a.conf.a+' des '+a.conf.t+' indicateurs lus pointent dans ce sens. Plus c\'est haut, plus le signal est cohérent — mais ce n\'est <b>pas</b> une probabilité de gain.</span></div>'+
     '<div class="sc-relrow"><span>Fiabilité <span style="opacity:.65">(vrai backtest)</span></span><span class="sc-relv">'+relV+'</span></div>'+
     '<div class="sc-bar"><i style="width:'+relW+'%;background:'+relC+'"></i></div>'+
     '<div class="sc-note" style="margin-top:0;margin-bottom:9px;text-align:left">'+relMsg+'</div>'+
-    '<div class="sc-time">Heure actuelle (UTC) : '+tm+'</div>'+
+    '<div class="sc-reads"><span>📊 Lectures · prix réels</span><span class="sc-reads-n">'+a.conf.t+' indicateurs lus</span></div>'+
+    '<div class="sc-grid">'+
+      '<div class="sc-t"><div class="k">Tendance · fond M5</div><div class="v '+trCls+'">'+trTxt+'</div></div>'+
+      '<div class="sc-t"><div class="k">Support / résist.</div><div class="v">'+lvTxt+'</div></div>'+
+      '<div class="sc-t"><div class="k">Momentum · RSI</div><div class="v">RSI '+a.rsi+'</div></div>'+
+      '<div class="sc-t"><div class="k">Amplitude (ATR)</div><div class="v">±'+amp+' pts</div></div>'+
+    '</div>'+
     '<a class="sc-po" href="'+po+'" target="_blank" rel="noopener">↗ Ouvrir Pocket Option</a>'+
     '<button class="sc-new" onclick="scan()">⟳ Nouveau signal</button>'+
     '<div class="sc-note">⚠ La fiabilité vient de TON backtest réel, pas d\'une promesse. En M1 même les meilleurs tournent autour de 50 % — n\'investis jamais ce que tu ne peux pas perdre.</div>'+
@@ -920,7 +922,7 @@ async function scan(){
       S.entry={dir:a.dir};if(!fake)drawChart(cs);renderCard(a);
       const e=$('edge');e.className=buy?'buy':'sell';void e.offsetWidth;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1000);
       try{navigator.vibrate&&navigator.vibrate(buy?[50,40,50,40,180]:[260,70,140])}catch(_){}
-      vs.textContent=(S.machine?'✅ ENTRER · edge validé · ':'')+a.str+(a.str==='FAIBLE'?' · ne pas entrer':'')+(S.otc?' · ⚠ réf. marché réel, l\'OTC peut différer':'');$('rel').innerHTML=relText(a);
+      vs.textContent=(S.machine?'✅ ENTRER · edge validé · ':'')+a.str+(a.str==='FAIBLE'?' · ne pas entrer':'')+(S.otc?' · ⚠ réf. marché réel, l\'OTC peut différer':'');$('rel').innerHTML='';$('stab').innerHTML='';
       st.className='status '+(buy?'buy':'sell');st.textContent=(buy?'ACHAT (CALL)':'VENTE (PUT)')+' — '+a.str;
       $('why').textContent=S.machine?gate.why:a.why.join(' · ');
       const t0=sec<=20?cur:cur+60000;S.last={t0,dir:a.dir,str:a.str,snd:false};scheduleEntrySound(t0,a.str);
