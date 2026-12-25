@@ -48,8 +48,10 @@ main{flex:1;overflow-y:auto;padding:0 18px calc(96px + env(safe-area-inset-botto
 .steps.show{display:block}
 .steps .s{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:11px;background:var(--pn);border:1px solid var(--ln);margin-bottom:6px;font-size:12px;opacity:0;transform:translateY(6px);animation:sin .3s forwards}
 @keyframes sin{to{opacity:1;transform:none}}
+.steps .sgrp{font-size:9.5px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#7d8694;margin:13px 0 6px;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,.08);opacity:0;animation:sin .3s forwards}
+.steps .sgrp:first-child{margin-top:2px}
 .steps .s.pend{border-color:rgba(39,201,138,.3)}
-.steps .s.done{animation:pop .32s}
+.steps .s.done{animation:pop .32s;opacity:1;transform:none}
 @keyframes pop{0%{transform:scale(.98)}55%{transform:scale(1.02)}100%{transform:none}}
 .steps .s .ic{width:20px;height:20px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
 .steps .s .ic.up{background:rgba(45,255,160,.18);color:var(--up)}.steps .s .ic.dn{background:rgba(255,77,106,.18);color:var(--dn)}.steps .s .ic.n{background:var(--pn2);color:var(--dim)}
@@ -569,22 +571,41 @@ function analyse(cs,cs5){const n=cs.length,cl=cs.map(x=>x.c),px=cl[n-1],A=atr(cs
   if(spike&&(str==='FORT'||str==='MOYEN'))str=str==='FORT'?'MOYEN':'FAIBLE';
   const ex=[];ex.push('ADX '+AD.toFixed(0));if(m5)ex.push(m5===dir?'M5 ✓':'contre M5 ✗');if(exhaust)ex.push('prudence : excès '+(dir>0?'haussier':'baissier'));if(spike)ex.push('bougie-choc ×'+(lastRng/A).toFixed(1)+' ATR (news ?) — risque de retournement');
   const emaD=trend, stD=K>55?1:K<45?-1:0, bbD=px>B.m?1:px<B.m?-1:0;
+  const pip=S.pair.includes('JPY')?0.001:0.00001;
+  const lastDir0=cs[n-1].c>cs[n-1].o?1:cs[n-1].c<cs[n-1].o?-1:0;
+  const nowU=new Date(),hU=nowU.getUTCHours(),dayU=nowU.getUTCDay();
+  const overlap=hU>=13&&hU<16, openM=(hU>=7&&hU<21), weekend=(dayU===0||dayU===6);
+  const sessTxt=overlap?'Londres + New York (idéal)':openM?(hU<13?'Londres':'New York'):'heures creuses';
+  const sessOk=overlap?1:openM?0:-1;
+  const drO=DUR.find(x=>x[1]===S.dur),drT=drO?drO[0]:S.dur+'s',be0=Math.round(10000/(100+S.payout));
   const steps=[
-    {l:'Tendance de fond M5',v:m5>0?'haussière':m5<0?'baissière':'plate',d:m5},
-    {l:'EMA 9/21/50',v:emaD>0?'orientées ↑':'orientées ↓',d:emaD},
-    {l:'MACD',v:MH>0?'positif':MH<0?'négatif':'plat',d:MH>0?1:MH<0?-1:0},
-    {l:'RSI (7)',v:R.toFixed(0)+(R<30?' survendu':R>70?' suracheté':''),d:R>55?1:R<45?-1:0},
-    {l:'Stochastique',v:K.toFixed(0),d:stD},
-    {l:'Bollinger',v:px>=B.u?'sur bande haute':px<=B.l?'sur bande basse':px>B.m?'au-dessus moy.':'sous moy.',d:bbD},
-    {l:'Figure chandelier',v:P?P.n:'aucune nette',d:P?P.d:0},
-    {l:'Force de tendance (ADX)',v:AD.toFixed(0)+(strong?' · forte':' · faible'),d:strong?dir:0},
-    {l:'CCI (20)',v:CC.toFixed(0)+(CC<-100?' survendu':CC>100?' suracheté':''),d:CC>0?1:CC<0?-1:0},
-    {l:'Williams %R (14)',v:WR.toFixed(0)+(WR<-80?' survendu':WR>-20?' suracheté':''),d:WR<-50?1:-1},
-    {l:'Parabolic SAR',v:PS>0?'sous le prix · haussier':'au-dessus · baissier',d:PS},
-    {l:'Heikin-Ashi',v:(HA.dir>0?'haussier':HA.dir<0?'baissier':'neutre')+(HA.streak>1?' ×'+HA.streak:''),d:HA.dir},
+    {g:'Structure',l:'Support / résistance',v:lv?((lv.t==='sup'?'Support':'Résistance')+' à ±'+Math.round(lv.d/pip)+' pts'):'aucun niveau proche',d:lv?(lv.t==='sup'?1:-1):0},
+    {g:'Structure',l:'Structure du marché',v:flat?'plate / sans structure':'structurée',q:1,ok:flat?-1:1},
+    {g:'Tendance',l:'EMA 9/21/50',v:emaD>0?'orientées ↑':'orientées ↓',d:emaD},
+    {g:'Tendance',l:'Parabolic SAR',v:PS>0?'sous le prix · haussier':'au-dessus · baissier',d:PS},
+    {g:'Tendance',l:'Force (ADX)',v:AD.toFixed(0)+(strong?' · forte':' · faible'),d:strong?dir:0},
+    {g:'Momentum',l:'RSI (7)',v:R.toFixed(0)+(R<30?' survendu':R>70?' suracheté':''),d:R>55?1:R<45?-1:0},
+    {g:'Momentum',l:'Stochastique',v:K.toFixed(0),d:stD},
+    {g:'Momentum',l:'MACD',v:MH>0?'positif':MH<0?'négatif':'plat',d:MH>0?1:MH<0?-1:0},
+    {g:'Momentum',l:'CCI (20)',v:CC.toFixed(0)+(CC<-100?' survendu':CC>100?' suracheté':''),d:CC>0?1:CC<0?-1:0},
+    {g:'Momentum',l:'Williams %R (14)',v:WR.toFixed(0)+(WR<-80?' survendu':WR>-20?' suracheté':''),d:WR<-50?1:-1},
+    {g:'Volatilité',l:'Amplitude (ATR)',v:'±'+Math.round(A/pip)+' pts',q:1,ok:flat?-1:1},
+    {g:'Volatilité',l:'Position Bollinger',v:px>=B.u?'sur bande haute':px<=B.l?'sur bande basse':px>B.m?'au-dessus moy.':'sous moy.',d:bbD},
+    {g:'Volatilité',l:'Bougie-choc (news ?)',v:spike?('oui ×'+(lastRng/A).toFixed(1)+' ATR'):'aucune',q:1,ok:spike?-1:1},
+    {g:'Bougies',l:'Figure chandelier',v:P?P.n:'aucune nette',d:P?P.d:0},
+    {g:'Bougies',l:'Dernière bougie',v:lastDir0>0?'haussière':lastDir0<0?'baissière':'doji',d:lastDir0},
+    {g:'Bougies',l:'Heikin-Ashi',v:(HA.dir>0?'haussier':HA.dir<0?'baissier':'neutre')+(HA.streak>1?' ×'+HA.streak:''),d:HA.dir},
+    {g:'Multi-unités',l:'Tendance de fond M5',v:m5>0?'haussière':m5<0?'baissière':'plate',d:m5},
+    {g:'Multi-unités',l:'Alignement M1 ↔ M5',v:m5===0?'M5 neutre':m5===dir?'aligné ✓':'en conflit ✗',q:1,ok:m5===0?0:m5===dir?1:-1},
+    {g:'Timing',l:'Session de marché',v:sessTxt,q:1,ok:sessOk},
+    {g:'Timing',l:'Jour',v:weekend?(S.otc?'week-end · OTC seulement':'week-end · forex fermé'):'jour ouvré',q:1,ok:(weekend&&!S.otc)?-1:1},
+    {g:'Qualité des données',l:'Source des prix',v:S.otc?'OTC (réf. marché réel)':'marché réel',q:1,ok:S.otc?0:1},
+    {g:'Qualité des données',l:'Bougies analysées',v:n+' bougies M1',q:1,ok:n>=100?1:n>=60?0:-1},
+    {g:'Expiration',l:'Durée choisie',v:drT,q:1,ok:S.dur>=60?1:S.dur<=15?-1:0},
+    {g:'Expiration',l:'Seuil de rentabilité',v:'payout '+S.payout+'% → gagner '+be0+'%+',q:1,ok:0},
   ];
   const last=cs[n-1],lastDir=last.c>last.o?1:last.c<last.o?-1:0;
-  const confVotes=steps.filter(s=>s.d!==0),confAgree=confVotes.filter(s=>s.d===dir).length,confTot=confVotes.length;
+  const confVotes=steps.filter(s=>!s.q&&s.d!==0),confAgree=confVotes.filter(s=>s.d===dir).length,confTot=confVotes.length;
   return{dir,score,gap,str,adx:AD,m5,flat,px,steps,conf:{a:confAgree,t:confTot},series:{p:cl.slice(-26),r:cs.slice(-16).map(c=>c.h-c.l),rs:rsiSeries(cl,7,16)},trendDir:trend,lastDir,pat:P?P.n:null,rsi:Math.round(R),macdS:MH>0?1:MH<0?-1:0,stoch:Math.round(K),atrv:A,lvD:lv?lv.d:null,lvT:lv?lv.t:null,lvP:lv?lv.p:null,why:why.filter(w=>w.d===dir).map(w=>w.t).slice(0,4).concat(ex)}}
 
 /* stats + journal */
@@ -820,17 +841,20 @@ function alarm(){try{navigator.vibrate&&navigator.vibrate([90,60,90,60,240])}cat
 function tick(hz){try{if(!AX)return;const o=AX.createOscillator(),g=AX.createGain();o.connect(g);g.connect(AX.destination);o.frequency.value=hz||520;const t=AX.currentTime;g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+.07);o.start(t);o.stop(t+.08)}catch(e){}}
 async function revealSteps(a){const box=$('steps');box.innerHTML='';box.classList.add('show');
   $('progwrap').style.display='block';$('prog').style.width='0';
-  const n=a.steps.length;
+  const n=a.steps.length;let curG=null;
   for(let i=0;i<n;i++){const s=a.steps[i];
+    if(s.g&&s.g!==curG){curG=s.g;box.insertAdjacentHTML('beforeend','<div class="sgrp">'+esc(curG)+'</div>')}
     box.insertAdjacentHTML('beforeend','<div class="s pend" id="st'+i+'"><span class="ic sp">⟳</span><span class="nm">'+esc(s.l)+'</span><span class="vl">analyse…</span></div>');
-    tick(460);await sleep(430);
-    const row=$('st'+i),d=s.d>0?'up':s.d<0?'dn':'n',ic=s.d>0?'▲':s.d<0?'▼':'·';
-    row.className='s done';row.innerHTML='<span class="ic '+d+'">'+ic+'</span><span class="nm">'+esc(s.l)+'</span><span class="vl">'+esc(s.v)+'</span>';
-    tick(s.d>0?760:s.d<0?360:520);
+    tick(460);await sleep(300);
+    const row=$('st'+i);let cls,ic;
+    if(s.q){cls=s.ok>0?'up':s.ok<0?'dn':'n';ic=s.ok>0?'✓':s.ok<0?'⚠':'·'}
+    else{cls=s.d>0?'up':s.d<0?'dn':'n';ic=s.d>0?'▲':s.d<0?'▼':'·'}
+    row.className='s done';row.innerHTML='<span class="ic '+cls+'">'+ic+'</span><span class="nm">'+esc(s.l)+'</span><span class="vl">'+esc(s.v)+'</span>';
+    tick(cls==='up'?760:cls==='dn'?360:520);
     $('prog').style.width=Math.round((i+1)/n*100)+'%';
-    await sleep(230);
+    await sleep(150);
   }
-  await sleep(500);
+  await sleep(400);
 }
 
 /* scan */
