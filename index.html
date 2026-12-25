@@ -231,12 +231,20 @@ main{animation:appear .8s cubic-bezier(.2,.7,.3,1) both}
 .sc-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:12px}
 .sc-pair{font-weight:800;font-size:15px}.sc-tag{font-size:10px;font-weight:700;letter-spacing:.5px;padding:3px 7px;border-radius:7px;background:rgba(255,255,255,.08);color:#b9c0c6}
 .sc-rdy{margin-left:auto;font-size:10px;font-weight:800;letter-spacing:1px;color:#2f9dff;border:1px solid rgba(47,157,255,.4);border-radius:20px;padding:3px 10px}
-.sc-box{display:flex;align-items:center;gap:14px;border-radius:14px;padding:16px 18px;margin-bottom:12px;border:1px solid}
-.sc-box.buy{background:radial-gradient(120% 120% at 20% 20%,rgba(45,255,160,.16),rgba(45,255,160,.05));border-color:rgba(45,255,160,.4)}
-.sc-box.sell{background:radial-gradient(120% 120% at 20% 20%,rgba(255,77,106,.16),rgba(255,77,106,.05));border-color:rgba(255,77,106,.4)}
-.sc-ic{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none;border:2px solid}
-.sc-box.buy .sc-ic{color:#2dffa0;border-color:#2dffa0}.sc-box.sell .sc-ic{color:#ff4d6a;border-color:#ff4d6a}
-.sc-dir{font-size:28px;font-weight:800;line-height:1;letter-spacing:1px}.sc-box.buy .sc-dir{color:#5fffbe}.sc-box.sell .sc-dir{color:#ff7a92}
+.sc-box{display:block;border-radius:16px;padding:16px 18px;margin-bottom:12px;border:1px solid}
+.sc-box.buy{background:radial-gradient(130% 130% at 15% 10%,rgba(45,255,160,.2),rgba(45,255,160,.04));border-color:rgba(45,255,160,.45)}
+.sc-box.sell{background:radial-gradient(130% 130% at 15% 10%,rgba(255,77,106,.2),rgba(255,77,106,.04));border-color:rgba(255,77,106,.45)}
+.sc-head{display:flex;align-items:center;gap:15px}
+.sc-ic{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:27px;font-weight:800;flex:none;border:2.5px solid}
+.sc-box.buy .sc-ic{color:#2dffa0;border-color:#2dffa0;background:rgba(45,255,160,.12);box-shadow:0 0 22px rgba(45,255,160,.35)}
+.sc-box.sell .sc-ic{color:#ff4d6a;border-color:#ff4d6a;background:rgba(255,77,106,.12);box-shadow:0 0 22px rgba(255,77,106,.35)}
+.sc-dir{font-size:32px;font-weight:800;line-height:1;letter-spacing:1px}.sc-box.buy .sc-dir{color:#5fffbe}.sc-box.sell .sc-dir{color:#ff7a92}
+.sc-str{margin-top:15px}
+.sc-str-top{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--dim);font-weight:700;letter-spacing:.6px;margin-bottom:6px}
+.sc-str-lbl{font-size:12px;font-weight:800;letter-spacing:1.2px}
+.sc-str-bar{height:9px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}
+.sc-str-bar i{display:block;height:100%;border-radius:9px;transition:width .35s}
+.sc-cta{margin-top:12px;text-align:center;font-size:12px;font-weight:700;color:var(--dim)}
 .sc-chart{position:relative;margin-bottom:8px;border-radius:12px;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,0));border:1px solid rgba(255,255,255,.06);padding:4px}
 .bc{width:100%;height:88px;display:block}
 .bc-line{stroke-dasharray:1;stroke-dashoffset:1;animation:bcdraw 1.1s ease forwards}
@@ -729,12 +737,22 @@ function renderCard(a){
   const d=new Date(),tm=[d.getUTCHours(),d.getUTCMinutes(),d.getUTCSeconds()].map(x=>String(x).padStart(2,'0')).join(':');
   const dr=DUR.find(x=>x[1]===S.dur),drTxt=dr?dr[0]:S.dur+'s';
   const rdy=a.str==='FORT'?'SIGNAL FORT':a.str==='MOYEN'?'SIGNAL PRÊT':'FAIBLE · prudence';
+  const strPct=a.conf.t?Math.round(a.conf.a/a.conf.t*100):0;
+  const strCol=a.str==='FORT'?'linear-gradient(90deg,#1c8f5f,#2dffa0)':a.str==='MOYEN'?'linear-gradient(90deg,#b98a1e,#f0c357)':'linear-gradient(90deg,#8a2d3e,#ff4d6a)';
+  const strTxtC=a.str==='FORT'?'#2dffa0':a.str==='MOYEN'?'#f0c357':'#ff4d6a';
   const po='https://pocketoption.com/';
   $('sigcard').innerHTML='<div class="sc">'+
     '<div class="sc-top"><span class="sc-pair">'+S.fl+' '+esc(S.pair.replace(' (OTC)',''))+'</span>'+(S.otc?'<span class="sc-tag">OTC</span>':'')+'<span class="sc-tag">'+esc(drTxt)+'</span><span class="sc-rdy">'+rdy+'</span></div>'+
     '<div class="sc-chart" id="scchart">'+bigC+'<span class="sc-px" id="scpx">'+a.px.toFixed(dig)+'</span>'+((S.key||hasO())?'<span class="sc-livedot">● LIVE'+(hasO()?' · OANDA':'')+'</span>':'')+'</div>'+
     '<div class="sc-stat" id="scstat">'+statLine+'</div>'+
-    '<div class="sc-box '+(buy?'buy':'sell')+'"><div class="sc-ic">'+(buy?'↗':'↘')+'</div><div><div class="sc-dir">'+(buy?'PLUS HAUT':'PLUS BAS')+'</div><div class="sc-sub">Ouvre « '+(buy?'Plus haut':'Plus bas')+' » sur '+esc(drTxt)+' dans Pocket Option</div></div></div>'+
+    '<div class="sc-box '+(buy?'buy':'sell')+'">'+
+      '<div class="sc-head"><div class="sc-ic">'+(buy?'↗':'↘')+'</div>'+
+        '<div><div class="sc-dir">'+(buy?'PLUS HAUT':'PLUS BAS')+'</div>'+
+        '<div class="sc-sub">⏱ Entre à l\'ouverture de la bougie · '+esc(drTxt)+'</div></div></div>'+
+      '<div class="sc-str"><div class="sc-str-top"><span>FORCE DU SIGNAL</span><span class="sc-str-lbl" style="color:'+strTxtC+'">'+a.str+'</span></div>'+
+      '<div class="sc-str-bar"><i style="width:'+strPct+'%;background:'+strCol+'"></i></div></div>'+
+      '<div class="sc-cta">Ouvre « '+(buy?'Plus haut':'Plus bas')+' » sur '+esc(drTxt)+' dans Pocket Option</div>'+
+    '</div>'+
     '<div class="sc-grid">'+
       '<div class="sc-t"><div class="k">Tendance · fond M5</div><div class="v '+trCls+'">'+trTxt+'</div></div>'+
       '<div class="sc-t"><div class="k">Support / résist.</div><div class="v">'+lvTxt+'</div></div>'+
