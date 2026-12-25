@@ -869,16 +869,16 @@ async function revealSteps(a){const box=$('steps');box.innerHTML='';box.classLis
   for(let i=0;i<n;i++){const s=a.steps[i];
     if(s.g&&s.g!==curG){curG=s.g;box.insertAdjacentHTML('beforeend','<div class="sgrp">'+esc(curG)+'</div>')}
     box.insertAdjacentHTML('beforeend','<div class="s pend" id="st'+i+'"><span class="ic sp">⟳</span><span class="nm">'+esc(s.l)+'</span><span class="vl">analyse…</span></div>');
-    tick(460);await sleep(300);
+    tick(460);await sleep(80);
     const row=$('st'+i);let cls,ic;
     if(s.q){cls=s.ok>0?'up':s.ok<0?'dn':'n';ic=s.ok>0?'✓':s.ok<0?'⚠':'·'}
     else{cls=s.d>0?'up':s.d<0?'dn':'n';ic=s.d>0?'▲':s.d<0?'▼':'·'}
     row.className='s done';row.innerHTML='<span class="ic '+cls+'">'+ic+'</span><span class="nm">'+esc(s.l)+'</span><span class="vl">'+esc(s.v)+'</span>';
     tick(cls==='up'?760:cls==='dn'?360:520);
     $('prog').style.width=Math.round((i+1)/n*100)+'%';
-    await sleep(150);
+    await sleep(35);
   }
-  await sleep(400);
+  await sleep(150);
 }
 
 /* scan */
@@ -887,7 +887,7 @@ async function scan(){
   const g=$('gem'),vd=$('verdict'),vs=$('vsub');g.className='gem run';$('steps').classList.remove('show');$('steps').innerHTML='';
   vd.className='verdict wait';vd.textContent='ANALYSE…';vs.textContent='Analyse approfondie en cours';$('beam').classList.add('on');stopDur();S.entry=null;$('rel').innerHTML='';$('stab').innerHTML='';$('poind').innerHTML='';$('sigcard').innerHTML='';
   try{
-    for(let i=0;i<3;i++){st.className='status go';st.textContent=STEP_MSG[i];tick(440);await sleep(460)}
+    for(let i=0;i<3;i++){st.className='status go';st.textContent=STEP_MSG[i];tick(440);await sleep(170)}
     const {cs,cs5,fake}=await getCandles(S.sym);S.cs=cs;S.cs5=cs5;S.fake=fake;setChip();
     if(!fake)drawChart(cs);
     const a=analyse(cs,cs5);
@@ -904,7 +904,7 @@ async function scan(){
     else if(a.flat){g.className='gem';await revealSteps(a);$('progwrap').style.display='none';fillPanel(a);recordStab(S.pair,0,cs[cs.length-1].t);$('stab').innerHTML=stabText(S.pair);vd.className='verdict wait';vd.textContent='PLAT';vs.textContent='Pas assez de mouvement (ADX faible). Change de paire.';st.className='status';st.textContent='Marché plat — ne pas trader.';$('entry').textContent=''}
     else{
       st.className='status go';st.textContent='Analyse approfondie…';await revealSteps(a);fillPanel(a);
-      st.textContent=S.machine?'Porte Machine…':'Décision finale…';await sleep(700);$('progwrap').style.display='none';
+      st.textContent=S.machine?'Porte Machine…':'Décision finale…';await sleep(280);$('progwrap').style.display='none';
       recordStab(S.pair,a.dir,cs[cs.length-1].t);$('stab').innerHTML=stabText(S.pair);
       const gate=S.machine?machineGate(a):{go:true,why:''};
       if(S.machine&&!gate.go){
