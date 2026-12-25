@@ -1,5 +1,5 @@
 /* ORION BOT — service worker. HTML en "réseau d'abord" pour voir les mises à jour tout de suite ; images en cache. */
-const C = 'orion-v2';
+const C = 'orion-v3';
 const APP = ['./', './index.html', './icon-192.png', './icon-512.png', './manifest.webmanifest'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(APP)).then(() => self.skipWaiting()));
