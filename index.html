@@ -37,6 +37,13 @@ main{flex:1;overflow-y:auto;padding:0 18px calc(96px + env(safe-area-inset-botto
 .sel .fl{width:26px;height:26px;border-radius:50%;background:var(--pn2);display:flex;align-items:center;justify-content:center;font-size:13px}
 .sel .nm{flex:1;font-weight:700}.sel .ch{color:var(--dim);font-size:18px}
 .grid{width:100%;max-width:420px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:8px}
+.scanc{display:none;width:100%;max-width:420px;align-items:center;gap:14px;background:linear-gradient(135deg,rgba(47,157,255,.08),rgba(18,16,22,.6));border:1px solid var(--ln);border-radius:16px;padding:14px 16px;margin-top:12px}
+.scanc.on{display:flex;animation:sin .3s}
+.scanc-ic{width:52px;height:52px;flex:none;border-radius:50%;background:radial-gradient(circle,rgba(47,157,255,.3),rgba(47,157,255,.04));display:flex;align-items:center;justify-content:center;box-shadow:0 0 20px rgba(47,157,255,.3)}
+.scanc-ic svg{width:34px;height:34px;animation:spin 2.4s linear infinite}
+.scanc-ic line{stroke:var(--cy);stroke-width:2.4;stroke-linecap:round}
+.scanc-t{font-size:14px;font-weight:800;color:#e8edf3;letter-spacing:.3px}
+.scanc-s{font-size:12px;color:var(--cy);margin-top:3px;font-family:ui-monospace,Menlo,monospace;min-height:15px}
 .durow{width:100%;max-width:420px;display:flex;flex-wrap:nowrap;gap:5px;overflow:visible;background:var(--pn);border:1px solid var(--ln);border-radius:13px;padding:5px;margin-top:8px}
 .durow .dur{flex:1 1 0;min-width:0;padding:9px 2px;font-size:13px;font-weight:700;border-radius:9px;border:1px solid transparent;background:transparent;box-shadow:none;text-align:center;white-space:nowrap}
 .durow .dur.on{background:linear-gradient(180deg,rgba(47,157,255,.24),rgba(47,157,255,.08));border-color:transparent;box-shadow:none;color:var(--cy)}
@@ -262,6 +269,20 @@ main{animation:appear .8s cubic-bezier(.2,.7,.3,1) both}
 .sc-t .k{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px}.sc-t .v{font-weight:700;font-size:15px;margin-top:3px}
 .sc-t .v.up{color:#2dffa0}.sc-t .v.dn{color:#ff4d6a}
 .sc-t .spk{display:block;width:100%;height:26px;margin-top:7px;opacity:.9}
+.sc-score{margin:2px 0 11px}
+.sc-score-top{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:800;color:#e8edf3;letter-spacing:.3px}
+.sc-score-n{font-family:ui-monospace,Menlo,monospace;font-size:22px;color:var(--cy);font-weight:800}.sc-score-n .d{opacity:.45;font-size:14px}
+.sc-segs{display:flex;gap:4px;margin:8px 0 6px}
+.sc-segs i{flex:1;height:8px;border-radius:5px;background:rgba(255,255,255,.1)}
+.sc-segs i.on{background:linear-gradient(90deg,#1c8f5f,#2dffa0);box-shadow:0 0 8px rgba(45,255,160,.4)}
+.sc-score-sub{font-size:11px;color:var(--dim)}
+.sc-checks{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:11px 0 12px}
+.sc-chk{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);border-radius:11px;padding:10px 11px}
+.sc-chk .ci{font-size:15px;flex:none;line-height:1}
+.sc-chk .cl{flex:1;font-size:11.5px;font-weight:600;line-height:1.12;color:#cfd6df}
+.sc-chk .cm{font-weight:800;font-size:14px;flex:none}
+.sc-chk.ok{border-color:rgba(45,255,160,.3);background:rgba(45,255,160,.05)}.sc-chk.ok .cm{color:#2dffa0}
+.sc-chk.no{opacity:.6}.sc-chk.no .cm{color:#6b7280}
 .sc-relrow{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--dim)}
 .sc-relv{font-family:ui-monospace,Menlo,monospace;font-weight:800;font-size:14px}
 .sc-bar{height:6px;border-radius:6px;background:rgba(255,255,255,.08);margin:6px 0 10px;overflow:hidden}
@@ -292,6 +313,11 @@ main{animation:appear .8s cubic-bezier(.2,.7,.3,1) both}
   <button class="scanbtn" id="scanbtn" onclick="scan()">⚡ SCAN MANUEL</button>
   <button class="scanbtn" id="allbtn" onclick="scanAll()" style="margin-top:10px;font-size:13px;letter-spacing:2px;padding:13px">🔎 TOUTES LES PAIRES</button>
   <div id="m1cd" class="m1cd"></div>
+
+  <div class="scanc" id="scanc">
+    <div class="scanc-ic"><svg id="burstsvg" viewBox="0 0 48 48" aria-hidden="true"></svg></div>
+    <div class="scanc-tx"><div class="scanc-t">Analyse ORION · scan</div><div class="scanc-s" id="scancs">Lecture des bougies…</div></div>
+  </div>
 
   <div class="gem" id="gem">
     <svg viewBox="0 0 200 200" aria-hidden="true">
@@ -743,6 +769,21 @@ function renderCard(a){
   const strCol=a.str==='FORT'?'linear-gradient(90deg,#1c8f5f,#2dffa0)':a.str==='MOYEN'?'linear-gradient(90deg,#b98a1e,#f0c357)':'linear-gradient(90deg,#8a2d3e,#ff4d6a)';
   const strTxtC=a.str==='FORT'?'#2dffa0':a.str==='MOYEN'?'#f0c357':'#ff4d6a';
   const po='https://pocketoption.com/';
+  const pdir=a.dir, rr=SE.r||[];
+  const ravg=rr.length?rr.reduce(function(x,y){return x+y},0)/rr.length:0, rlast=rr.length?rr[rr.length-1]:0, shock=ravg>0&&rlast>ravg*2.4;
+  const checks=[
+    {i:'📈',l:'Tendance de fond (M5)',ok:a.m5===pdir&&a.m5!==0},
+    {i:'〽️',l:'EMA 9 / 21 / 50',ok:a.trendDir===pdir},
+    {i:'⚡',l:'Momentum (RSI)',ok:pdir>0?a.rsi>52:a.rsi<48},
+    {i:'📊',l:'MACD',ok:a.macdS===pdir&&a.macdS!==0},
+    {i:'🎚️',l:'Stochastique',ok:pdir>0?a.stoch>50:a.stoch<50},
+    {i:'🏁',l:'Vitesse du marché (ADX)',ok:a.adx>=22},
+    {i:'↕️',l:'Mouvement suffisant',ok:!a.flat},
+    {i:'🎯',l:'Prix sur un niveau',ok:(pdir>0&&a.lvT==='sup')||(pdir<0&&a.lvT==='res')},
+    {i:'🕯️',l:'Dernière bougie',ok:a.lastDir===pdir},
+    {i:'🛡️',l:'Marché calme (news)',ok:!shock}
+  ];
+  const passed=checks.filter(function(c){return c.ok}).length;
   $('sigcard').innerHTML='<div class="sc">'+
     '<div class="sc-top"><span class="sc-pair">'+S.fl+' '+esc(S.pair.replace(' (OTC)',''))+'</span>'+(S.otc?'<span class="sc-tag">OTC</span>':'')+'<span class="sc-tag">'+esc(drTxt)+'</span><span class="sc-rdy">'+rdy+'</span></div>'+
     '<div class="sc-chart" id="scchart">'+bigC+'<span class="sc-px" id="scpx">'+a.px.toFixed(dig)+'</span>'+((S.key||hasO())?'<span class="sc-livedot">● LIVE'+(hasO()?' · OANDA':'')+'</span>':'')+'</div>'+
@@ -755,9 +796,10 @@ function renderCard(a){
       '<div class="sc-str-bar"><i style="width:'+strPct+'%;background:'+strCol+'"></i></div></div>'+
       '<div class="sc-cta">Ouvre « '+(buy?'Plus haut':'Plus bas')+' » sur '+esc(drTxt)+' dans Pocket Option</div>'+
     '</div>'+
-    '<div class="sc-relrow"><span>Confluence <span style="opacity:.65">(indicateurs d\'accord)</span></span><span class="sc-relv">'+a.conf.a+'/'+a.conf.t+'</span></div>'+
-    '<div class="sc-bar"><i style="width:'+(a.conf.t?Math.round(a.conf.a/a.conf.t*100):0)+'%;background:linear-gradient(90deg,#1c8f5f,#2dffa0)"></i></div>'+
-    '<div class="sc-note" style="margin-top:0;margin-bottom:9px;text-align:left"><span style="color:var(--dim)">'+a.conf.a+' des '+a.conf.t+' indicateurs lus pointent dans ce sens. Plus c\'est haut, plus le signal est cohérent — mais ce n\'est <b>pas</b> une probabilité de gain.</span></div>'+
+    '<div class="sc-score"><div class="sc-score-top"><span>✦ Contrôles clés · scan</span><span class="sc-score-n">'+passed+'<span class="d">/10</span></span></div>'+
+    '<div class="sc-segs">'+Array.from({length:10},function(_,i){return '<i class="'+(i<passed?'on':'')+'"></i>'}).join('')+'</div>'+
+    '<div class="sc-score-sub">'+passed+' conditions favorables sur 10 — <b>pas</b> une probabilité de gain</div></div>'+
+    '<div class="sc-checks">'+checks.map(function(c){return '<div class="sc-chk '+(c.ok?'ok':'no')+'"><span class="ci">'+c.i+'</span><span class="cl">'+c.l+'</span><span class="cm">'+(c.ok?'✓':'✗')+'</span></div>'}).join('')+'</div>'+
     '<div class="sc-relrow"><span>Fiabilité <span style="opacity:.65">(vrai backtest)</span></span><span class="sc-relv">'+relV+'</span></div>'+
     '<div class="sc-bar"><i style="width:'+relW+'%;background:'+relC+'"></i></div>'+
     '<div class="sc-note" style="margin-top:0;margin-bottom:9px;text-align:left">'+relMsg+'</div>'+
@@ -867,7 +909,7 @@ async function revealSteps(a){const box=$('steps');box.innerHTML='';box.classLis
   $('progwrap').style.display='block';$('prog').style.width='0';
   const n=a.steps.length;let curG=null;
   for(let i=0;i<n;i++){const s=a.steps[i];
-    if(s.g&&s.g!==curG){curG=s.g;box.insertAdjacentHTML('beforeend','<div class="sgrp">'+esc(curG)+'</div>')}
+    if(s.g&&s.g!==curG){curG=s.g;box.insertAdjacentHTML('beforeend','<div class="sgrp">'+esc(curG)+'</div>');if($('scancs'))$('scancs').textContent='Analyse · '+curG+'…'}
     box.insertAdjacentHTML('beforeend','<div class="s pend" id="st'+i+'"><span class="ic sp">⟳</span><span class="nm">'+esc(s.l)+'</span><span class="vl">analyse…</span></div>');
     tick(460);await sleep(80);
     const row=$('st'+i);let cls,ic;
@@ -886,8 +928,9 @@ async function scan(){
   if(S.busy)return;S.busy=true;const st=$('status'),ns=$('navscan'),sb=$('scanbtn');ns.style.opacity=.5;if(sb){sb.disabled=true;sb.textContent='⚙ ANALYSE…'}
   const g=$('gem'),vd=$('verdict'),vs=$('vsub');g.className='gem run';$('steps').classList.remove('show');$('steps').innerHTML='';
   vd.className='verdict wait';vd.textContent='ANALYSE…';vs.textContent='Analyse approfondie en cours';$('beam').classList.add('on');stopDur();S.entry=null;$('rel').innerHTML='';$('stab').innerHTML='';$('poind').innerHTML='';$('sigcard').innerHTML='';
+  $('scanc').classList.add('on');$('scancs').textContent='Connexion aux données…';
   try{
-    for(let i=0;i<3;i++){st.className='status go';st.textContent=STEP_MSG[i];tick(440);await sleep(170)}
+    for(let i=0;i<3;i++){st.className='status go';st.textContent=STEP_MSG[i];$('scancs').textContent=STEP_MSG[i];tick(440);await sleep(170)}
     const {cs,cs5,fake}=await getCandles(S.sym);S.cs=cs;S.cs5=cs5;S.fake=fake;setChip();
     if(!fake)drawChart(cs);
     const a=analyse(cs,cs5);
@@ -931,7 +974,7 @@ async function scan(){
     }
     if(!fake)resolve(S.pair,cs);
   }catch(e){g.className='gem';st.className='status err';st.textContent=/credits/i.test(e.message)?'Limite gratuite (8/min). Attends 1 min.':/apikey/i.test(e.message)?'Clé refusée. Ouvre ⚙.':'Erreur : '+e.message}
-  $('beam').classList.remove('on');
+  $('beam').classList.remove('on');$('scanc').classList.remove('on');
   S.busy=false;ns.style.opacity=1;if(sb){sb.disabled=false;sb.textContent='⚡ SCAN MANUEL'}
 }
 window.addEventListener('resize',()=>{if(S.cs&&S.cs.length)drawChart(S.cs)});
@@ -1039,6 +1082,7 @@ setInterval(()=>{
 
 /* warn + init */
 $('warn').innerHTML='Vraies paires forex via TwelveData (lun–ven). Les paires <b>OTC</b> de Pocket Option ne sont pas ici — seul le bot Python y accède. Outil d\'analyse : aucun ordre n\'est passé, aucun gain garanti. Les options binaires sont très risquées.';
+(function(){var s='';for(var k=0;k<12;k++){var a=k*Math.PI/6,c=Math.cos(a),si=Math.sin(a);s+='<line x1="'+(24+8*c).toFixed(1)+'" y1="'+(24+8*si).toFixed(1)+'" x2="'+(24+17*c).toFixed(1)+'" y2="'+(24+17*si).toFixed(1)+'" opacity="'+(0.45+0.55*(k%2)).toFixed(2)+'"/>'}var el=document.getElementById('burstsvg');if(el)el.innerHTML=s})();
 load();$('selnm').textContent=S.pair;$('selfl').textContent=S.fl;buildPairs();buildDurs();renderStats();renderLog();renderFeed();setChip();
 $('rk-pay').value=S.payout;calcRisk();renderSwarm();
 if(!S.key)$('vsub').textContent='Ajoute ta clé API gratuite dans ⚙ pour de vrais signaux.';
