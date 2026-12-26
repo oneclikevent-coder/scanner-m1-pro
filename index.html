@@ -654,7 +654,7 @@ function analyse(cs,cs5){const n=cs.length,cl=cs.map(x=>x.c),px=cl[n-1],A=atr(cs
   const steps=[
     {g:'Structure',l:'Support / résistance',v:lv?((lv.t==='sup'?'Support':'Résistance')+' à ±'+Math.round(lv.d/pip)+' pts'):'aucun niveau proche',d:lv?(lv.t==='sup'?1:-1):0},
     {g:'Structure',l:'Structure du marché',v:flat?'plate / sans structure':'structurée',q:1,ok:flat?-1:1},
-    {g:'Tendance',l:'EMA 9/21/50',v:emaD>0?'orientées ↑':'orientées ↓',d:emaD},
+    {g:'Tendance',l:'EMA 20 / 50',v:emaD>0?'orientées ↑':'orientées ↓',d:emaD},
     {g:'Tendance',l:'Parabolic SAR',v:PS>0?'sous le prix · haussier':'au-dessus · baissier',d:PS},
     {g:'Tendance',l:'Force (ADX)',v:AD.toFixed(0)+(strong?' · forte':' · faible'),d:strong?dir:0},
     {g:'Momentum',l:'RSI (7)',v:R.toFixed(0)+(R<30?' survendu':R>70?' suracheté':''),d:R>55?1:R<45?-1:0},
@@ -806,7 +806,7 @@ function renderCard(a){
   const ravg=rr.length?rr.reduce(function(x,y){return x+y},0)/rr.length:0, rlast=rr.length?rr[rr.length-1]:0, shock=ravg>0&&rlast>ravg*2.4;
   const checks=[
     {i:'📈',l:'Tendance de fond (M5)',ok:a.m5===pdir&&a.m5!==0},
-    {i:'〽️',l:'EMA 9 / 21 / 50',ok:a.trendDir===pdir},
+    {i:'〽️',l:'EMA 20 / 50',ok:a.trendDir===pdir},
     {i:'⚡',l:'Momentum (RSI)',ok:pdir>0?a.rsi>52:a.rsi<48},
     {i:'📊',l:'MACD',ok:a.macdS===pdir&&a.macdS!==0},
     {i:'🎚️',l:'Stochastique',ok:pdir>0?a.stoch>50:a.stoch<50},
